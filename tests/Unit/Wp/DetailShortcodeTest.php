@@ -244,6 +244,19 @@ final class DetailShortcodeTest extends TestCase
         $this->assertStringContainsString('Datos no disponibles por el momento', $this->shortcode()->render());
     }
 
+    public function test_the_lifetime_is_sent_before_any_data_is_read(): void
+    {
+        $requestsBefore = null;
+        Actions\expectDone('litespeed_control_set_ttl')->once()->whenHappen(function () use (&$requestsBefore): void {
+            $requestsBefore = count($this->http->calls);
+        });
+
+        $this->shortcode()->render();
+
+        $this->assertSame(0, $requestsBefore, 'a failing read must not leave the page without a lifetime');
+        $this->assertNotSame([], $this->http->calls);
+    }
+
     // ---- wiring ------------------------------------------------------------------------------
 
     public function test_the_plugin_registers_the_detail_shortcode_on_init(): void

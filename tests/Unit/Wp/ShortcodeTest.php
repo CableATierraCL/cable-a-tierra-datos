@@ -139,6 +139,19 @@ final class ShortcodeTest extends TestCase
         $this->assertStringContainsString('Datos no disponibles por el momento', $this->shortcode()->render());
     }
 
+    public function test_the_lifetime_is_sent_before_any_data_is_read(): void
+    {
+        $requestsBefore = null;
+        Actions\expectDone('litespeed_control_set_ttl')->once()->whenHappen(function () use (&$requestsBefore): void {
+            $requestsBefore = count($this->http->calls);
+        });
+
+        $this->shortcode()->render();
+
+        $this->assertSame(0, $requestsBefore, 'a failing read must not leave the page without a lifetime');
+        $this->assertNotSame([], $this->http->calls);
+    }
+
     public function test_with_everything_unavailable_it_still_returns_the_band_with_a_message(): void
     {
         // Nothing cached and every request fails: the page must still get usable markup.

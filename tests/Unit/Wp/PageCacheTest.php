@@ -42,7 +42,7 @@ final class PageCacheTest extends TestCase
     }
 
     #[DataProvider('lifetimes')]
-    public function testItLimitsThePageCacheLifetime(string $utc, int $seconds): void
+    public function test_it_limits_the_page_cache_lifetime(string $utc, int $seconds): void
     {
         Actions\expectDone('litespeed_control_set_ttl')->once()->with($seconds, \Mockery::type('string'));
 
@@ -50,7 +50,7 @@ final class PageCacheTest extends TestCase
     }
 
     /** LiteSpeed reads 0 as "not set" and falls back to 7 days. */
-    public function testItNeverSendsZeroOrLess(): void
+    public function test_it_never_sends_zero_or_less(): void
     {
         $sent = [];
         Actions\expectDone('litespeed_control_set_ttl')->whenHappen(static function (int $seconds) use (&$sent): void {
@@ -66,7 +66,7 @@ final class PageCacheTest extends TestCase
         $this->assertSame(1, min($sent));
     }
 
-    public function testAThrowingListenerNeverEscapes(): void
+    public function test_a_throwing_listener_never_escapes(): void
     {
         $called = false;
         Actions\expectDone('litespeed_control_set_ttl')->once()->whenHappen(static function () use (&$called): void {

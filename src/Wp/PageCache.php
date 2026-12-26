@@ -9,7 +9,8 @@ use CableATierra\Datos\Format\LocalTime;
 
 /**
  * Limits how long the page cache may keep a page that shows live data: as long as the risk data
- * is cached, and never past Chile's midnight, so a stored "hoy" cannot become yesterday.
+ * is cached, and not past Chile's midnight, so a stored "hoy" does not become yesterday. A page
+ * built across midnight is the exception: it may keep its "hoy" for those 15 minutes.
  */
 final class PageCache
 {
