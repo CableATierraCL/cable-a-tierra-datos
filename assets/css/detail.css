@@ -1,4 +1,4 @@
-/* Cable a Tierra Datos: region detail tables. Light palette on paper; sizes follow the container, not the viewport. */
+/* Cable a Tierra Datos: detail styles. Sizes follow the container, not the viewport. */
 .cat-detail{--cat-ink:var(--wp--preset--color--ink,#10261F);--cat-paper:var(--wp--preset--color--paper,#F3F1EB);--cat-muted:#55605B;--cat-rule:#D4D1C6;--cat-ember:var(--wp--preset--color--ember,#F26B4B);--cat-ochre:var(--wp--preset--color--ochre,#D9A441);--cat-sage:var(--wp--preset--color--sage,#8EA882);--cat-display:var(--wp--preset--font-family--display,Georgia,serif);display:grid;grid-template-columns:minmax(0,1fr);gap:2rem;max-width:var(--cat-max,1240px);margin-inline:auto;color:var(--cat-ink);background:var(--cat-paper)}
 .cat-detail__nav{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin:0;padding:0;list-style:none}
 .cat-detail__nav a,.cat-detail__foot a{display:inline-block;padding-block:.25rem;color:var(--cat-ink);text-decoration:underline}
@@ -25,7 +25,8 @@
 .cat-detail__sw--preventivo{background:radial-gradient(circle,var(--cat-ink) 1px,transparent 1.5px) 0 0/5px 5px,var(--cat-sage)}
 .cat-detail__sw--normal{box-shadow:inset 0 0 0 2px var(--cat-rule)}
 .cat-detail__sw--unknown{border-style:dashed}
-.cat-detail--method>*{margin:0}
+.cat-detail--method>*,.cat-detail--today>*{margin:0}
+.cat-detail--today{gap:.75rem;max-width:45rem}
 .cat-detail__sub{font:600 1.125rem/1.3 var(--cat-display)}
 .cat-detail__levels,.cat-detail__list{display:grid;gap:.5rem;padding-left:1.25rem}
 .cat-detail__list{margin:.25rem 0 0}

@@ -20,7 +20,7 @@ use CableATierra\Datos\Summary\DriverCopy;
  */
 final class DetailRenderer
 {
-    private const UNAVAILABLE = 'Datos no disponibles por el momento';
+    public const UNAVAILABLE = 'Datos no disponibles por el momento';
 
     /** Renders started in this request; the first uses the bare region ids, later ones suffix them. */
     private static int $renders = 0;

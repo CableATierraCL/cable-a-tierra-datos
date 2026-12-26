@@ -26,6 +26,7 @@ WordPress plugin that shows NoFires fire-risk data for Nuble, Biobio and La Arau
 | Shortcode | `[cat_datos_home_band]` renders the full `<section id="datos">`. It takes no attributes (any given are ignored), never throws, and falls back to a "Datos no disponibles por el momento" band if anything fails. |
 | Shortcode | `[cat_datos_detalle]` renders the region detail tables (one panel per region: Ñuble, Biobío, La Araucanía), with tabs when JavaScript is available. Same failure rules as the band. |
 | Shortcode | `[cat_datos_metodologia]` renders the static methodology text. It reads no data and enqueues only the stylesheet. |
+| Shortcode | `[cat_datos_hoy]` renders one sentence about today's fire risk in the three regions, with its date. It reads only the risk data and enqueues only the stylesheet. If there is no data it says "Datos no disponibles por el momento". |
 | Stylesheet | `assets/css/band.css`, versioned by file modification time. Enqueued on the front page and by the shortcode. `assets/css/detail.css` serves the detail and methodology shortcodes. |
 | PHP API v1 | `cat_datos_api_version()`, `cat_datos_get_region_summary( $region )`, `cat_datos_get_comunas( $region )`. Region ids: `nuble`, `biobio`, `araucania`. |
 | Cron | `cat_datos_refresh`, every 15 minutes (custom schedule `cat_datos_15min`). |
