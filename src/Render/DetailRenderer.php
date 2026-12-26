@@ -11,6 +11,7 @@ use CableATierra\Datos\Domain\Region;
 use CableATierra\Datos\Format\LocalTime;
 use CableATierra\Datos\Format\NumberFormat;
 use CableATierra\Datos\Format\SpanishDate;
+use CableATierra\Datos\Methodology\Facts;
 use CableATierra\Datos\Summary\DriverCopy;
 
 /**
@@ -38,12 +39,15 @@ final class DetailRenderer
         $this->templates = new Templates($templates);
     }
 
-    /** @param list<RegionDetail> $details In any order; missing regions count as unavailable. */
-    public function render(array $details): string
+    /**
+     * @param list<RegionDetail> $details In any order; missing regions count as unavailable.
+     * @param ?string $guideId Id of the reading guide on the same page; each table links to it. Null: no link.
+     */
+    public function render(array $details, ?string $guideId = null): string
     {
         $instance = ++self::$renders;
         try {
-            return $this->templates->render('detail', $this->view($details, $instance));
+            return $this->templates->render('detail', $this->view($details, $instance, $guideId));
         } catch (\Throwable) {
             return '<section class="cat-detail alignwide" data-cat-tabs="" data-default="biobio">'
                 . implode('', array_map(fn (Region $r): string => $this->emptyPanel($r, $instance), Region::cases())) . '</section>';
@@ -72,7 +76,7 @@ final class DetailRenderer
      * @param list<RegionDetail> $details
      * @return array<string, mixed>
      */
-    private function view(array $details, int $instance): array
+    private function view(array $details, int $instance, ?string $guideId): array
     {
         $byRegion = [];
         foreach ($details as $detail) {
@@ -92,6 +96,7 @@ final class DetailRenderer
             $detail = $byRegion[$region->value] ?? RegionDetail::unavailable($region->value);
             try {
                 $panel = $this->panel($detail, $region, $id, $instance);
+                $panel['guide'] = $guideId === null ? null : ['href' => '#' . $guideId, 'text' => Facts::GUIDE_TITLE];
                 $panels[] = $this->templates->render('region-panel', $panel);
             } catch (\Throwable) {
                 $panels[] = $this->emptyPanel($region, $instance);
@@ -150,7 +155,14 @@ final class DetailRenderer
         return wp_kses_post($out);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The date lines go by the oldest row. When the rows fall on more than one Chile day, the line says
+     * it is the oldest, and it is the flagged one if the oldest is over 24 h old and the newest is not.
+     * Once the newest is over 24 h old too, the whole table is outdated: the newest time is flagged, and
+     * past 48 h its day heads the focos column.
+     *
+     * @return array<string, mixed>
+     */
     private function panel(RegionDetail $d, Region $region, string $id, int $instance): array
     {
         $panel = ['detail' => $d, 'region' => $region->value, 'id' => $id, 'name' => $region->label(), 'unavailable' => true, 'extra' => $this->extra($d, $region)];
@@ -159,6 +171,17 @@ final class DetailRenderer
         }
 
         $when = LocalTime::at($d->freshnessTs);
+        $mixed = $d->newestTs !== null && LocalTime::dateKey($d->newestTs) !== LocalTime::dateKey($d->freshnessTs);
+        $old = $d->state !== Freshness::Ok;
+        // The newest row: the only day there is, unless the rows are mixed.
+        $newest = $mixed ? LocalTime::at($d->newestTs) : $when;
+        $newestState = $mixed ? $d->newestState ?? Freshness::Ok : $d->state;
+        [$asof, $banner] = match (true) {
+            !$mixed => [SpanishDate::updated($when), $old ? SpanishDate::outdated($when) : null],
+            $newestState !== Freshness::Ok => [SpanishDate::oldest($when), SpanishDate::outdated($newest)],
+            $old => [null, SpanishDate::oldest($when)],
+            default => [SpanishDate::oldest($when), null],
+        };
         $rows = array_map(static fn (array $r): array => [
             'name' => $r['name'],
             'swatch' => $r['level']->slug(),
@@ -173,10 +196,10 @@ final class DetailRenderer
             'unavailable' => false,
             'captionId' => 'cat-detail-cap-' . $region->value . '-' . $instance,
             'caption' => sprintf('Comunas de %s: nivel de alerta, focos y superficie quemada', $region->label()),
-            'asof' => SpanishDate::updated($when),
-            'banner' => $d->state === Freshness::Ok ? null : SpanishDate::outdated($when),
+            'asof' => $asof,
+            'banner' => $banner,
             'coverage' => sprintf('%d de %d comunas con dato de superficie quemada', $d->withData, $d->total()),
-            'firmsHeader' => $d->state === Freshness::VeryStale ? 'Focos: 48 h previas al ' . SpanishDate::day($when) : 'Focos (48 h)',
+            'firmsHeader' => $newestState === Freshness::VeryStale ? 'Focos: 48 h previas al ' . SpanishDate::day($newest) : 'Focos (48 h)',
             'burnedHeader' => $d->year !== null ? 'Superficie quemada ' . $d->year : 'Superficie quemada',
             'rows' => $rows,
         ] + $panel;

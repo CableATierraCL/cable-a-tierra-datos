@@ -12,7 +12,9 @@ defined('ABSPATH') || exit;
 <?php if ($view['unavailable']) : ?>
 <p class="cat-detail__empty">Datos no disponibles por el momento</p>
 <?php else : ?>
+<?php if ($view['asof'] !== null) : ?>
 <p class="cat-detail__asof"><?php echo esc_html((string) $view['asof']); ?></p>
+<?php endif; ?>
 <?php if ($view['banner'] !== null) : ?>
 <p class="cat-detail__flag" role="status"><?php echo esc_html((string) $view['banner']); ?></p>
 <?php endif; ?>
@@ -22,6 +24,9 @@ defined('ABSPATH') || exit;
 <div class="cat-detail__extra"><?php echo $view['extra']; // Captured from the hook and passed through wp_kses_post() by the renderer. ?></div>
 <?php endif; ?>
 <?php if (!$view['unavailable']) : ?>
+<?php if ($view['guide'] !== null) : ?>
+<p class="cat-detail__help"><a href="<?php echo esc_url((string) $view['guide']['href']); ?>"><?php echo esc_html((string) $view['guide']['text']); ?></a></p>
+<?php endif; ?>
 <div class="cat-detail__scroll" role="region" tabindex="0" aria-labelledby="<?php echo esc_attr((string) $view['captionId']); ?>">
 <table class="cat-detail__table">
 <caption id="<?php echo esc_attr((string) $view['captionId']); ?>"><?php echo esc_html((string) $view['caption']); ?></caption>

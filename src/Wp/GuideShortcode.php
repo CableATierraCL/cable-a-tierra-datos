@@ -56,7 +56,7 @@ final class GuideShortcode
         } catch (\Throwable $e) {
             $this->warn('guide shortcode: render failed: ' . $e::class . ': ' . $e->getMessage());
 
-            return '<section class="cat-detail cat-detail--guide" id="' . $id . '" aria-labelledby="' . $titleId . '"><h2 class="cat-detail__title" id="' . $titleId . '">Cómo leer la tabla</h2><p>La guía no está disponible por el momento.</p></section>';
+            return '<section class="cat-detail cat-detail--guide" id="' . $id . '" aria-labelledby="' . $titleId . '"><h2 class="cat-detail__title" id="' . $titleId . '">' . Facts::GUIDE_TITLE . '</h2><p>La guía no está disponible por el momento.</p></section>';
         }
     }
 

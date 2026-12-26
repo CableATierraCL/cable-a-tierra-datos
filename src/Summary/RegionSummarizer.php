@@ -94,11 +94,7 @@ final class RegionSummarizer
         return new RegionSummary(
             $regionId,
             $region->label(),
-            match (true) {
-                $age <= self::OK_MAX_AGE => Freshness::Ok,
-                $age <= self::STALE_MAX_AGE => Freshness::Stale,
-                default => Freshness::VeryStale,
-            },
+            self::freshness($age),
             $firmsSeen ? $firms : null,
             $firmsMissing,
             $counts,
@@ -111,6 +107,16 @@ final class RegionSummarizer
             $sources,
             $newest,
         );
+    }
+
+    /** The age rule, for a calculation `$age` seconds old. */
+    public static function freshness(int $age): Freshness
+    {
+        return match (true) {
+            $age <= self::OK_MAX_AGE => Freshness::Ok,
+            $age <= self::STALE_MAX_AGE => Freshness::Stale,
+            default => Freshness::VeryStale,
+        };
     }
 
     /**

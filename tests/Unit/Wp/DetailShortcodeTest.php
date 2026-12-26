@@ -24,6 +24,7 @@ use CableATierra\Datos\Tests\Support\RecordingLogger;
 use CableATierra\Datos\Tests\Support\SummaryFixtures;
 use CableATierra\Datos\Wp\Assets;
 use CableATierra\Datos\Wp\DetailShortcode;
+use CableATierra\Datos\Wp\GuideShortcode;
 use CableATierra\Datos\Wp\Plugin;
 use CableATierra\Datos\Wp\TabsScript;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -216,6 +217,67 @@ final class DetailShortcodeTest extends TestCase
 
         $ids = array_map(static fn ($n) => $n->nodeValue, iterator_to_array($this->xpath('<div>' . $first . $second . '</div>')->query('//@id')));
         $this->assertSame($ids, array_values(array_unique($ids)));
+    }
+
+    // ---- link to the reading guide -----------------------------------------------------------
+
+    private function onAPageWith(string $content): void
+    {
+        Functions\when('is_singular')->justReturn(true);
+        Functions\when('get_queried_object_id')->justReturn(1734);
+        Functions\when('get_post_field')->justReturn($content);
+        Functions\when('has_shortcode')->alias(static fn (string $haystack, string $tag): bool => str_contains($haystack, '[' . $tag . ']'));
+    }
+
+    /** "Guide on the page". */
+    public function test_with_the_guide_on_the_page_every_table_links_to_it(): void
+    {
+        $this->warmCache(['biobio', 'araucania']);
+        $this->onAPageWith('[cat_datos_guia] [cat_datos_detalle]');
+
+        $x = $this->xpath($this->shortcode()->render());
+
+        $this->assertSame(1, $x->query('//section[@id="biobio"]//a[@href="#como-leer"]')->length);
+        $this->assertSame(1, $x->query('//section[@id="araucania"]//a[@href="#como-leer"]')->length);
+        $this->assertSame(0, $x->query('//section[@id="nuble"]//a')->length);
+    }
+
+    /** "No guide". */
+    public function test_without_the_guide_on_the_page_there_is_no_link(): void
+    {
+        $this->warmCache();
+        $this->onAPageWith('[cat_datos_detalle] [cat_datos_metodologia]');
+
+        $html = $this->shortcode()->render();
+
+        $this->assertStringContainsString('<table', $html);
+        $this->assertStringNotContainsString('como-leer', $html);
+    }
+
+    public function test_the_link_resolves_when_guide_and_tables_render_together(): void
+    {
+        $this->warmCache();
+        $this->onAPageWith('[cat_datos_guia] [cat_datos_detalle]');
+        GuideShortcode::resetInstances();
+
+        $page = (new GuideShortcode($this->logger, Assets::detail()))->render() . $this->shortcode()->render();
+
+        $x = $this->xpath('<div>' . $page . '</div>');
+        $this->assertSame(3, $x->query('//a[@href="#como-leer"]')->length);
+        $this->assertSame(1, $x->query('//*[@id="como-leer"]')->length);
+    }
+
+    public function test_a_failing_page_check_never_loses_the_tables(): void
+    {
+        $this->warmCache();
+        Functions\when('is_singular')->alias(static function (): never {
+            throw new \RuntimeException('no query');
+        });
+
+        $html = $this->shortcode()->render();
+
+        $this->assertSame(3, $this->xpath($html)->query('//table')->length);
+        $this->assertStringNotContainsString('como-leer', $html);
     }
 
     // ---- page cache lifetime (PR-5) ----------------------------------------------------------

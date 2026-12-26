@@ -9,6 +9,7 @@ use Brain\Monkey\Actions;
 use CableATierra\Datos\Data\DatasetResult;
 use CableATierra\Datos\Detail\RegionDetail;
 use CableATierra\Datos\Domain\Attribution;
+use CableATierra\Datos\Format\LocalTime;
 use CableATierra\Datos\Render\DetailRenderer;
 use CableATierra\Datos\Tests\Support\DetailHtml;
 use CableATierra\Datos\Tests\Support\SummaryFixtures;
@@ -118,6 +119,65 @@ final class DetailRendererTest extends TestCase
         $x = $this->xpath($second);
         $this->assertSame(['biobio-2'], array_map(static fn ($n) => $n->nodeValue, iterator_to_array($x->query('//section[contains(@class,"cat-detail__panel")]/@id[. = "biobio-2"]'))));
         $this->assertSame(['#nuble-2', '#biobio-2', '#araucania-2'], array_map(static fn ($n) => $n->nodeValue, iterator_to_array($x->query('//ul[contains(@class,"cat-detail__nav")]//@href'))));
+        $this->assertSame(3, substr_count($renderer->render($this->three(), 'como-leer'), self::HELP), 'the guide has one id, so its link takes no suffix');
+    }
+
+    // ---- link to the reading guide -----------------------------------------------------------
+
+    private const HELP = '<p class="cat-detail__help"><a href="#como-leer">Cómo leer la tabla</a></p>';
+
+    /** "No guide": the markup is the one published before the link existed. */
+    public function test_without_a_guide_the_markup_is_byte_identical_to_the_one_before_the_link(): void
+    {
+        $details = [$this->unavailableDetail('nuble'), $this->detail('biobio'), $this->unavailableDetail('araucania')];
+        $expected = (string) file_get_contents(CAT_DATOS_DIR . 'tests/Fixtures/detail/tables-without-guide.html');
+        // The checkout decides the line endings of both the templates and the fixture.
+        $lf = static fn (string $s): string => str_replace("\r\n", "\n", $s);
+
+        $this->assertSame($lf($expected), $lf($this->html($details)));
+    }
+
+    public function test_with_a_guide_the_only_difference_is_one_line_per_table(): void
+    {
+        $plain = $this->html($this->three());
+        DetailRenderer::resetInstances();
+
+        $linked = (new DetailRenderer())->render($this->three(), 'como-leer');
+
+        $this->assertSame(3, substr_count($linked, self::HELP));
+        $this->assertSame($plain, (string) preg_replace('~' . preg_quote(self::HELP, '~') . '\r?\n~', '', $linked));
+    }
+
+    public function test_each_table_has_the_link_right_before_it_and_unavailable_panels_have_none(): void
+    {
+        $x = $this->xpath((new DetailRenderer())->render([$this->unavailableDetail('nuble'), $this->detail('biobio'), $this->detail('araucania')], 'como-leer'));
+
+        $this->assertSame(0, $x->query('.//a', $this->panel($x, 0))->length);
+        foreach ([1, 2] as $i) {
+            $links = $x->query('.//a[@href="#como-leer"]', $this->panel($x, $i));
+            $this->assertSame(1, $links->length);
+            $this->assertSame('Cómo leer la tabla', $links->item(0)?->textContent);
+            $this->assertSame(1, $x->query('./p[@class="cat-detail__help"][a]/following-sibling::*[1][self::div[@role="region"]]', $this->panel($x, $i))->length);
+        }
+    }
+
+    public function test_the_hook_output_keeps_its_place_before_the_link(): void
+    {
+        Actions\expectDone(self::HOOK)->times(3)->whenHappen(static function (): void {
+            echo '<aside class="mine">x</aside>';
+        });
+
+        $x = $this->xpath((new DetailRenderer())->render($this->three(), 'como-leer'));
+
+        $this->assertSame(3, $x->query('//div[@class="cat-detail__extra"]/following-sibling::*[1][self::p[@class="cat-detail__help"]]/following-sibling::*[1][self::div[@role="region"]]')->length);
+    }
+
+    public function test_the_link_target_is_escaped(): void
+    {
+        $html = (new DetailRenderer())->render([$this->detail('biobio')], 'a"><b>');
+
+        $this->assertStringNotContainsString('<b>', $html);
+        $this->assertSame(1, $this->xpath($html)->query('//p[@class="cat-detail__help"]/a')->length);
     }
 
     // ---- summary: timestamp, coverage, banners -----------------------------------------------
@@ -140,7 +200,145 @@ final class DetailRendererTest extends TestCase
 
         $x = $this->xpath($this->html([$d]));
 
-        $this->assertSame('Actualizado el 24 de octubre de 2026, 22:30 (hora de Chile)', $this->text($x, '//p[contains(@class,"cat-detail__asof")]'));
+        // The two rows fall on 24 and 25 October in Chile, so the line says it is the oldest one.
+        $this->assertSame('El dato más antiguo es del 24 de octubre de 2026, 22:30 (hora de Chile)', $this->text($x, '//p[contains(@class,"cat-detail__asof")]'));
+    }
+
+    // ---- date line with data from more than one day -------------------------------------------
+
+    /** 26 Dec 2026, 10:45 in Chile. */
+    private const NOON = '2026-12-26T13:45:00Z';
+
+    /** @param list<string> $computedAt One critical "foco hoy" row per time. */
+    private function calculatedAt(array $computedAt, string $region = 'biobio', string $now = self::NOON): RegionDetail
+    {
+        $rows = [];
+        foreach ($computedAt as $i => $at) {
+            $rows[] = self::row($region . $i, 'CRITICO', 1, 'FIRMS_TODAY', $at, 'C' . $i);
+        }
+
+        return $this->detail($region, $rows, null, LocalTime::parseUtc($now));
+    }
+
+    /** @return array{asof: list<string>, status: list<string>, header: string} */
+    private function dateLines(RegionDetail $d): array
+    {
+        DetailRenderer::resetInstances();
+        $x = $this->xpath($this->html([$d]));
+        $texts = static fn (string $query): array => array_map(static fn ($n) => trim($n->textContent), iterator_to_array($x->query($query)));
+
+        return [
+            'asof' => $texts('//p[@class="cat-detail__asof"]'),
+            'status' => $texts('//p[@class="cat-detail__flag"][@role="status"]'),
+            'header' => $this->text($x, '(//thead/tr/th)[4]'),
+        ];
+    }
+
+    /** @return array<string, array{list<string>, list<string>, list<string>, string}> times, date line, flag, focos header */
+    public static function dateCases(): array
+    {
+        $oldest = 'El dato más antiguo es del ';
+
+        return [
+            'one day, fresh' => [
+                ['2026-12-26T13:41:00Z', '2026-12-26T13:30:00Z'],
+                ['Actualizado el 26 de diciembre de 2026, 10:30 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'one day, over 48 h old' => [
+                ['2026-12-24T13:41:00Z', '2026-12-24T13:30:00Z'],
+                ['Actualizado el 24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos: 48 h previas al 24 dic',
+            ],
+            'one day, only the oldest over 48 h old' => [
+                ['2026-12-24T13:44:00Z', '2026-12-24T13:46:00Z'],
+                ['Actualizado el 24 de diciembre de 2026, 10:44 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos: 48 h previas al 24 dic',
+            ],
+            'half calculated' => [
+                ['2026-12-26T01:41:00Z', '2026-12-26T13:41:00Z'],
+                [$oldest . '25 de diciembre de 2026, 22:41 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'mixed, exactly 24 h old' => [
+                ['2026-12-25T13:45:00Z', '2026-12-26T13:41:00Z'],
+                [$oldest . '25 de diciembre de 2026, 10:45 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'mixed, 24 h and a second' => [
+                ['2026-12-25T13:44:59Z', '2026-12-26T13:41:00Z'],
+                [],
+                [$oldest . '25 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'one comuna left behind, over 48 h' => [
+                ['2026-12-23T13:30:00Z', '2026-12-26T13:30:00Z', '2026-12-26T13:41:00Z'],
+                [],
+                [$oldest . '23 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'minutes apart across midnight in Chile' => [
+                ['2026-12-26T02:59:00Z', '2026-12-26T03:01:00Z'],
+                [$oldest . '25 de diciembre de 2026, 23:59 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'mixed, newest exactly 24 h old' => [
+                ['2026-12-24T13:30:00Z', '2026-12-25T13:45:00Z'],
+                [],
+                [$oldest . '24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'mixed, newest 24 h and a second' => [
+                ['2026-12-24T13:30:00Z', '2026-12-25T13:44:59Z'],
+                [$oldest . '24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 25 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'mixed, newest exactly 48 h old' => [
+                ['2026-12-23T13:30:00Z', '2026-12-24T13:45:00Z'],
+                [$oldest . '23 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:45 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'mixed, newest 48 h and a second' => [
+                ['2026-12-23T13:30:00Z', '2026-12-24T13:44:59Z'],
+                [$oldest . '23 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos: 48 h previas al 24 dic',
+            ],
+            'one Chile day on two UTC days' => [
+                ['2026-12-25T23:00:00Z', '2026-12-26T02:00:00Z'],
+                ['Actualizado el 25 de diciembre de 2026, 20:00 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+        ];
+    }
+
+    /**
+     * @param list<string> $computedAt
+     * @param list<string> $asof
+     * @param list<string> $status
+     */
+    #[DataProvider('dateCases')]
+    public function test_the_date_line_depends_on_the_chile_days_of_the_rows(array $computedAt, array $asof, array $status, string $header): void
+    {
+        $this->assertSame(['asof' => $asof, 'status' => $status, 'header' => $header], $this->dateLines($this->calculatedAt($computedAt)));
+    }
+
+    public function test_a_detail_without_a_newest_time_is_not_mixed(): void
+    {
+        $built = $this->calculatedAt(['2026-12-24T13:30:00Z']);
+        $bare = new RegionDetail($built->region, $built->label, $built->state, $built->freshnessTs, $built->rows, $built->withData, $built->year, $built->citation);
+
+        $this->assertNull($bare->newestTs);
+        $this->assertSame($this->dateLines($built), $this->dateLines($bare));
     }
 
     public function test_the_coverage_line_comes_right_before_the_table(): void

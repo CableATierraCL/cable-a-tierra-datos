@@ -44,7 +44,7 @@ final class TabsScript
     {
         try {
             $this->register();
-            if (is_singular() && has_shortcode((string) get_post_field('post_content', get_queried_object_id()), DetailShortcode::TAG)) {
+            if (PageContent::has(DetailShortcode::TAG)) {
                 wp_enqueue_script(self::HANDLE);
             }
         } catch (\Throwable) {

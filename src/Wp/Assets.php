@@ -30,17 +30,12 @@ final class Assets
     /** The detail stylesheet (tables, methodology, today's sentence, reading guide), enqueued up front on a singular page whose content has one of them. */
     public static function detail(string $dir = CAT_DATOS_DIR): self
     {
-        return new self($dir, self::DETAIL_HANDLE, self::DETAIL_PATH, static function (): bool {
-            if (!is_singular()) {
-                return false;
-            }
-            $content = (string) get_post_field('post_content', get_queried_object_id());
-
-            return has_shortcode($content, DetailShortcode::TAG)
-                || has_shortcode($content, MethodologyShortcode::TAG)
-                || has_shortcode($content, TodayShortcode::TAG)
-                || has_shortcode($content, GuideShortcode::TAG);
-        });
+        return new self($dir, self::DETAIL_HANDLE, self::DETAIL_PATH, static fn (): bool => PageContent::has(
+            DetailShortcode::TAG,
+            MethodologyShortcode::TAG,
+            TodayShortcode::TAG,
+            GuideShortcode::TAG,
+        ));
     }
 
     public function register(): void
