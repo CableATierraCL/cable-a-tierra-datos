@@ -102,6 +102,12 @@ final class DetailCssTest extends TestCase
         $this->assertMatchesRegularExpression('/\.cat-detail--today>\*[^{]*\{margin:0\}/', $this->css);
     }
 
+    public function test_the_guide_block_shares_the_today_rules_after_the_base_rule(): void
+    {
+        $this->assertMatchesRegularExpression('/\.cat-detail\{.*\.cat-detail--guide,\.cat-detail--today\{gap:\.75rem;max-width:45rem\}/s', $this->css);
+        $this->assertMatchesRegularExpression('/\.cat-detail\{.*\.cat-detail--guide>\*[^{]*\{margin:0\}/s', $this->css);
+    }
+
     public function test_it_sizes_internals_to_the_container_and_never_to_the_viewport(): void
     {
         $this->assertDoesNotMatchRegularExpression('/@media[^{]*(min|max)-width/', $this->css);

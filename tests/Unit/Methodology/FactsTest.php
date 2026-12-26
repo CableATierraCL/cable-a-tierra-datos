@@ -235,6 +235,68 @@ final class FactsTest extends TestCase
         }
     }
 
+    /** @return array<string, string> Definition by term, in the order the guide gives them. */
+    private static function guideTexts(): array
+    {
+        return array_column(Facts::guide()['terms'], 'text', 'term');
+    }
+
+    public function test_the_guide_has_its_title_and_five_terms_in_order(): void
+    {
+        $guide = Facts::guide();
+
+        $this->assertSame('Cómo leer la tabla', $guide['title']);
+        $this->assertSame(['Nivel', 'Causa', 'Foco de calor', 'Superficie quemada', 'Sin dato'], array_column($guide['terms'], 'term'));
+    }
+
+    /** RG-4: what each definition has to say. The complete sentences are not pinned. */
+    public function test_each_guide_definition_states_its_facts(): void
+    {
+        $texts = self::guideTexts();
+
+        foreach ([
+            'Nivel' => [
+                sprintf('%s, %s, %s o %s.', AlertLevel::Critico->label(), AlertLevel::Alto->label(), AlertLevel::Preventivo->label(), AlertLevel::Normal->label()),
+                'no probabilidad de incendio',
+            ],
+            'Causa' => ['por qué la comuna tiene ese nivel', 'Crítico y Alto', '«—»'],
+            'Foco de calor' => ['satélite', 'calor', 'No es un incendio confirmado', 'varios focos', 'las ' . Facts::FIRMS_WINDOW_HOURS . ' horas'],
+            'Superficie quemada' => ['afectadas por fuego', 'año calendario', 'no es deforestación'],
+            'Sin dato' => ['Falta la cifra de superficie quemada de esa comuna', 'No significa cero'],
+        ] as $term => $facts) {
+            foreach ($facts as $fact) {
+                $this->assertStringContainsString($fact, $texts[$term], $term);
+            }
+        }
+    }
+
+    /** The guide says what the methodology says in the same words, so neither can drift alone. */
+    public function test_the_guide_repeats_the_published_sentences_word_for_word(): void
+    {
+        $view = Facts::view();
+        $texts = self::guideTexts();
+
+        $this->assertStringContainsString($view['limitations'][0], $texts['Nivel']);
+        $this->assertStringContainsString($view['driversNote'], $texts['Causa']);
+        foreach ([
+            'un mismo incendio puede dejar varios focos' => ['Foco de calor', 4],
+            'en cualquier tipo de cobertura; no es deforestación ni pérdida de bosque' => ['Superficie quemada', 5],
+        ] as $phrase => [$term, $limitation]) {
+            $this->assertStringContainsString($phrase, $view['limitations'][$limitation]);
+            $this->assertStringContainsString($phrase, $texts[$term]);
+        }
+    }
+
+    public function test_the_guide_follows_the_word_and_symbol_rules_of_the_methodology(): void
+    {
+        $text = (string) json_encode(Facts::guide(), JSON_UNESCAPED_UNICODE);
+
+        $this->assertDoesNotMatchRegularExpression('/[≥≤<>=]|\bFWI\s*[≥>]/u', $text);
+        $this->assertDoesNotMatchRegularExpression('/\b0\.\d/', $text, 'decimals use a comma');
+        $this->assertDoesNotMatchRegularExpression('/BAJO|MEDIO|STANDARD|NDVI|susceptibilidad/u', $text);
+        $this->assertDoesNotMatchRegularExpression('/\bclima\b/iu', $text);
+    }
+
     public function test_the_hotspot_window_is_pinned_and_used_everywhere(): void
     {
         $text = (string) json_encode(Facts::view(), JSON_UNESCAPED_UNICODE);

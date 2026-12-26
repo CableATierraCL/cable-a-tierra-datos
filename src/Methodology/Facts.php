@@ -46,6 +46,10 @@ final class Facts
     /* Said in two places: kept once, so the two cannot drift apart. */
     private const FWI_MEASURES = 'mide qué tan favorable es el tiempo actual para que un fuego se inicie y se propague';
     private const FWI_APPROXIMATION = 'una aproximación simplificada, no el cálculo oficial del sistema canadiense';
+    private const RISK_INDEX = 'Es un índice de riesgo, no probabilidad de incendio: un nivel alto indica condiciones favorables, no que vaya a ocurrir un incendio.';
+    private const CAUSE_NOTE = 'La columna «Causa» solo se muestra en las comunas de nivel Crítico y Alto. En los demás niveles aparece «—».';
+    private const SEVERAL_FOCI = 'un mismo incendio puede dejar varios focos';
+    private const ANY_COVER = 'en cualquier tipo de cobertura; no es deforestación ni pérdida de bosque';
 
     /** @return array<string, mixed> Plain text only; escaping happens in the template. */
     public static function view(): array
@@ -83,7 +87,7 @@ final class Facts
             'levelNote' => 'El nivel de alerta no depende solo del puntaje: algunas condiciones lo suben directamente, como un foco de calor detectado hoy, un índice meteorológico de incendios (FWI) muy alto, o varios focos de calor o focos muy intensos.',
             'driversTitle' => 'Qué significa la causa',
             'drivers' => self::drivers(),
-            'driversNote' => 'La columna «Causa» solo se muestra en las comunas de nivel Crítico y Alto. En los demás niveles aparece «—».',
+            'driversNote' => self::CAUSE_NOTE,
             'sources' => [
                 sprintf('Focos de calor: NASA FIRMS, instrumento VIIRS del satélite NOAA-20. Se usan las detecciones de las últimas %d horas, sin las de baja confianza ni las que no tienen coordenadas.', $window),
                 'Condiciones meteorológicas: índice meteorológico de incendios (FWI, aproximación simplificada), que ' . self::FWI_MEASURES . '.',
@@ -97,12 +101,12 @@ final class Facts
                 'Las fechas y horas que ves en las tablas están en hora de Chile.',
             ],
             'limitations' => [
-                'Es un índice de riesgo, no probabilidad de incendio: un nivel alto indica condiciones favorables, no que vaya a ocurrir un incendio.',
+                self::RISK_INDEX,
                 'El FWI que usa NoFires es ' . self::FWI_APPROXIMATION . '.',
                 sprintf('Al %s, NoFires no cuenta con los índices de vegetación y humedad que se obtienen desde satélite (Copernicus), así que calcula solo con el tiempo, los focos de calor y los reportes ciudadanos.', $checked),
                 'NoFires informa la hora de cálculo sin zona horaria. Asumimos que es UTC (es una inferencia, no un dato confirmado) y la mostramos en hora de Chile.',
-                sprintf('Los focos corresponden a una ventana móvil de %d horas hasta el momento del cálculo. Son detecciones de calor desde satélite, no una cuenta de incendios: un mismo incendio puede dejar varios focos.', $window),
-                'La superficie quemada es área afectada por fuego en el año indicado, en cualquier tipo de cobertura; no es deforestación ni pérdida de bosque. En algunas comunas puede faltar y entonces se muestra «Sin dato».',
+                sprintf('Los focos corresponden a una ventana móvil de %d horas hasta el momento del cálculo. Son detecciones de calor desde satélite, no una cuenta de incendios: %s.', $window, self::SEVERAL_FOCI),
+                'La superficie quemada es área afectada por fuego en el año indicado, ' . self::ANY_COVER . '. En algunas comunas puede faltar y entonces se muestra «Sin dato».',
                 sprintf(
                     'Si los datos tienen más de %s, la página avisa que están desactualizados. Si tienen más de %s, los focos se muestran como «%d h previas al» día del último dato.',
                     self::duration(RegionSummarizer::OK_MAX_AGE),
@@ -115,6 +119,27 @@ final class Facts
                 'nofires' => 'Riesgo y nivel de alerta:',
                 'firms' => 'Focos de calor: NASA FIRMS.',
                 'mapbiomas' => Attribution::MAPBIOMAS_CITATION,
+            ],
+        ];
+    }
+
+    /**
+     * How to read the comuna tables. Apart from view(), so the methodology does not grow with it.
+     *
+     * @return array{title: string, terms: list<array{term: string, text: string}>}
+     */
+    public static function guide(): array
+    {
+        $levels = sprintf('%s, %s, %s o %s', AlertLevel::Critico->label(), AlertLevel::Alto->label(), AlertLevel::Preventivo->label(), AlertLevel::Normal->label());
+
+        return [
+            'title' => 'Cómo leer la tabla',
+            'terms' => [
+                ['term' => 'Nivel', 'text' => 'Cada comuna tiene uno de cuatro niveles: ' . $levels . '. ' . self::RISK_INDEX],
+                ['term' => 'Causa', 'text' => 'Dice por qué la comuna tiene ese nivel. ' . self::CAUSE_NOTE],
+                ['term' => 'Foco de calor', 'text' => sprintf('Un punto donde un satélite detectó calor. No es un incendio confirmado, y %s. La columna «Focos» cuenta los detectados en las %d horas anteriores al cálculo.', self::SEVERAL_FOCI, self::FIRMS_WINDOW_HOURS)],
+                ['term' => 'Superficie quemada', 'text' => 'Hectáreas afectadas por fuego en un año calendario, ' . self::ANY_COVER . '.'],
+                ['term' => 'Sin dato', 'text' => 'Falta la cifra de superficie quemada de esa comuna. No significa cero.'],
             ],
         ];
     }
