@@ -41,4 +41,16 @@ final class SpanishDate
     {
         return $d->format('j') . ' de ' . self::LONG[(int) $d->format('n') - 1] . ' de ' . $d->format('Y') . ', ' . $d->format('H:i');
     }
+
+    /** The date line of fresh data, the same words in the tables and in today's sentence. */
+    public static function updated(DateTimeImmutable $d): string
+    {
+        return 'Actualizado el ' . self::long($d) . ' (hora de Chile)';
+    }
+
+    /** The date line of data too old to be called updated. */
+    public static function outdated(DateTimeImmutable $d): string
+    {
+        return 'Datos desactualizados · Último dato: ' . self::long($d) . ' (hora de Chile)';
+    }
 }
