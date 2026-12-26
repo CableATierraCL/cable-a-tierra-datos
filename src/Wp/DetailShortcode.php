@@ -61,7 +61,7 @@ final class DetailShortcode
                 }
             }
 
-            return $this->renderer->render($details);
+            return $this->renderer->render($details, PageContent::has(GuideShortcode::TAG) ? GuideShortcode::ANCHOR : null);
         } catch (\Throwable $e) {
             $this->warn('detail shortcode: unexpected ' . $e::class . ': ' . $e->getMessage());
 

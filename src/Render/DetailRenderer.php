@@ -11,6 +11,7 @@ use CableATierra\Datos\Domain\Region;
 use CableATierra\Datos\Format\LocalTime;
 use CableATierra\Datos\Format\NumberFormat;
 use CableATierra\Datos\Format\SpanishDate;
+use CableATierra\Datos\Methodology\Facts;
 use CableATierra\Datos\Summary\DriverCopy;
 
 /**
@@ -38,12 +39,15 @@ final class DetailRenderer
         $this->templates = new Templates($templates);
     }
 
-    /** @param list<RegionDetail> $details In any order; missing regions count as unavailable. */
-    public function render(array $details): string
+    /**
+     * @param list<RegionDetail> $details In any order; missing regions count as unavailable.
+     * @param ?string $guideId Id of the reading guide on the same page; each table links to it. Null: no link.
+     */
+    public function render(array $details, ?string $guideId = null): string
     {
         $instance = ++self::$renders;
         try {
-            return $this->templates->render('detail', $this->view($details, $instance));
+            return $this->templates->render('detail', $this->view($details, $instance, $guideId));
         } catch (\Throwable) {
             return '<section class="cat-detail alignwide" data-cat-tabs="" data-default="biobio">'
                 . implode('', array_map(fn (Region $r): string => $this->emptyPanel($r, $instance), Region::cases())) . '</section>';
@@ -72,7 +76,7 @@ final class DetailRenderer
      * @param list<RegionDetail> $details
      * @return array<string, mixed>
      */
-    private function view(array $details, int $instance): array
+    private function view(array $details, int $instance, ?string $guideId): array
     {
         $byRegion = [];
         foreach ($details as $detail) {
@@ -92,6 +96,7 @@ final class DetailRenderer
             $detail = $byRegion[$region->value] ?? RegionDetail::unavailable($region->value);
             try {
                 $panel = $this->panel($detail, $region, $id, $instance);
+                $panel['guide'] = $guideId === null ? null : ['href' => '#' . $guideId, 'text' => Facts::GUIDE_TITLE];
                 $panels[] = $this->templates->render('region-panel', $panel);
             } catch (\Throwable) {
                 $panels[] = $this->emptyPanel($region, $instance);

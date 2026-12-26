@@ -90,6 +90,7 @@ final class DetailCssTest extends TestCase
             'cat-detail__coverage', 'cat-detail__empty', 'cat-detail__scroll', 'cat-detail__table', 'cat-detail__num',
             'cat-detail__sw', 'cat-detail__sw--critico', 'cat-detail__sw--alto', 'cat-detail__sw--preventivo', 'cat-detail__sw--normal',
             'cat-detail__foot', 'cat-detail__cite', 'cat-detail__sub', 'cat-detail__levels', 'cat-detail__terms', 'cat-detail__list', 'cat-detail--today',
+            'cat-detail__help',
         ] as $class) {
             $this->assertStringContainsString('.' . $class, $this->css, "missing .$class");
         }
@@ -106,6 +107,13 @@ final class DetailCssTest extends TestCase
     {
         $this->assertMatchesRegularExpression('/\.cat-detail\{.*\.cat-detail--guide,\.cat-detail--today\{gap:\.75rem;max-width:45rem\}/s', $this->css);
         $this->assertMatchesRegularExpression('/\.cat-detail\{.*\.cat-detail--guide>\*[^{]*\{margin:0\}/s', $this->css);
+    }
+
+    public function test_the_guide_link_looks_like_the_other_links_and_stays_off_paper(): void
+    {
+        $this->assertMatchesRegularExpression('/\.cat-detail__coverage,[^{]*\.cat-detail__help[^{]*\{font-size:\.875rem/', $this->css);
+        $this->assertMatchesRegularExpression('/\.cat-detail__help a,[^{]*\.cat-detail__foot a\{display:inline-block;padding-block:\.25rem;color:var\(--cat-ink\);text-decoration:underline\}/', $this->css);
+        $this->assertMatchesRegularExpression('/\.cat-detail__help,\.cat-detail__nav\{display:none\}/', $this->printBlock());
     }
 
     public function test_it_sizes_internals_to_the_container_and_never_to_the_viewport(): void

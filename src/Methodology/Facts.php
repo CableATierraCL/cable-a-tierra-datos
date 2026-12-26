@@ -36,6 +36,9 @@ final class Facts
     /** Hotspot window NoFires uses (hours). Mirrors NoFires; the band and detail copy do not read it. */
     public const FIRMS_WINDOW_HOURS = 48;
 
+    /** Heading of the reading guide, and the words of the links to it. */
+    public const GUIDE_TITLE = 'Cómo leer la tabla';
+
     /**
      * Date (Y-m-d) on which the Copernicus limitation was last confirmed with NoFires. FactsTest fails
      * six months after it, so a maintainer re-verifies with NoFires and bumps it.
@@ -134,7 +137,7 @@ final class Facts
         $levels = sprintf('%s, %s, %s o %s', AlertLevel::Critico->label(), AlertLevel::Alto->label(), AlertLevel::Preventivo->label(), AlertLevel::Normal->label());
 
         return [
-            'title' => 'Cómo leer la tabla',
+            'title' => self::GUIDE_TITLE,
             'terms' => [
                 ['term' => 'Nivel', 'text' => 'Cada comuna tiene uno de cuatro niveles: ' . $levels . '. ' . self::RISK_INDEX],
                 ['term' => 'Causa', 'text' => 'Dice por qué la comuna tiene ese nivel. ' . self::CAUSE_NOTE],

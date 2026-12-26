@@ -120,6 +120,76 @@ final class DetailRendererTest extends TestCase
         $this->assertSame(['#nuble-2', '#biobio-2', '#araucania-2'], array_map(static fn ($n) => $n->nodeValue, iterator_to_array($x->query('//ul[contains(@class,"cat-detail__nav")]//@href'))));
     }
 
+    // ---- link to the reading guide -----------------------------------------------------------
+
+    private const HELP = '<p class="cat-detail__help"><a href="#como-leer">Cómo leer la tabla</a></p>';
+
+    /** "No guide": the markup is the one published before the link existed. */
+    public function test_without_a_guide_the_markup_is_byte_identical_to_the_one_before_the_link(): void
+    {
+        $details = [$this->unavailableDetail('nuble'), $this->detail('biobio'), $this->unavailableDetail('araucania')];
+        $expected = (string) file_get_contents(CAT_DATOS_DIR . 'tests/Fixtures/detail/tables-without-guide.html');
+        // The checkout decides the line endings of both the templates and the fixture.
+        $lf = static fn (string $s): string => str_replace("\r\n", "\n", $s);
+
+        $this->assertSame($lf($expected), $lf($this->html($details)));
+        DetailRenderer::resetInstances();
+        $this->assertSame($lf($expected), $lf((new DetailRenderer())->render($details, null)));
+    }
+
+    public function test_with_a_guide_the_only_difference_is_one_line_per_table(): void
+    {
+        $plain = $this->html($this->three());
+        DetailRenderer::resetInstances();
+
+        $linked = (new DetailRenderer())->render($this->three(), 'como-leer');
+
+        $this->assertSame(3, substr_count($linked, self::HELP));
+        $this->assertSame($plain, (string) preg_replace('~' . preg_quote(self::HELP, '~') . '\r?\n~', '', $linked));
+    }
+
+    public function test_each_table_has_the_link_right_before_it_and_unavailable_panels_have_none(): void
+    {
+        $x = $this->xpath((new DetailRenderer())->render([$this->unavailableDetail('nuble'), $this->detail('biobio'), $this->detail('araucania')], 'como-leer'));
+
+        $this->assertSame(0, $x->query('.//a', $this->panel($x, 0))->length);
+        foreach ([1, 2] as $i) {
+            $links = $x->query('.//a[@href="#como-leer"]', $this->panel($x, $i));
+            $this->assertSame(1, $links->length);
+            $this->assertSame('Cómo leer la tabla', $links->item(0)?->textContent);
+            $this->assertSame(1, $x->query('./p[@class="cat-detail__help"][a]/following-sibling::*[1][self::div[@role="region"]]', $this->panel($x, $i))->length);
+        }
+    }
+
+    public function test_a_second_render_still_links_to_the_first_guide(): void
+    {
+        $renderer = new DetailRenderer();
+        $renderer->render($this->three(), 'como-leer');
+
+        $x = $this->xpath($renderer->render($this->three(), 'como-leer'));
+
+        $this->assertSame(3, $x->query('//a[@href="#como-leer"]')->length);
+    }
+
+    public function test_the_hook_output_keeps_its_place_before_the_link(): void
+    {
+        Actions\expectDone(self::HOOK)->times(3)->whenHappen(static function (): void {
+            echo '<aside class="mine">x</aside>';
+        });
+
+        $x = $this->xpath((new DetailRenderer())->render($this->three(), 'como-leer'));
+
+        $this->assertSame(3, $x->query('//div[@class="cat-detail__extra"]/following-sibling::*[1][self::p[@class="cat-detail__help"]]/following-sibling::*[1][self::div[@role="region"]]')->length);
+    }
+
+    public function test_the_link_target_is_escaped(): void
+    {
+        $html = (new DetailRenderer())->render([$this->detail('biobio')], 'a"><b>');
+
+        $this->assertStringNotContainsString('<b>', $html);
+        $this->assertSame(1, $this->xpath($html)->query('//p[@class="cat-detail__help"]/a')->length);
+    }
+
     // ---- summary: timestamp, coverage, banners -----------------------------------------------
 
     public function test_one_timestamp_per_panel_and_none_in_the_table_body(): void
