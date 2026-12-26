@@ -119,6 +119,7 @@ final class DetailRendererTest extends TestCase
         $x = $this->xpath($second);
         $this->assertSame(['biobio-2'], array_map(static fn ($n) => $n->nodeValue, iterator_to_array($x->query('//section[contains(@class,"cat-detail__panel")]/@id[. = "biobio-2"]'))));
         $this->assertSame(['#nuble-2', '#biobio-2', '#araucania-2'], array_map(static fn ($n) => $n->nodeValue, iterator_to_array($x->query('//ul[contains(@class,"cat-detail__nav")]//@href'))));
+        $this->assertSame(3, substr_count($renderer->render($this->three(), 'como-leer'), self::HELP), 'the guide has one id, so its link takes no suffix');
     }
 
     // ---- link to the reading guide -----------------------------------------------------------
@@ -249,6 +250,12 @@ final class DetailRendererTest extends TestCase
                 ['2026-12-24T13:41:00Z', '2026-12-24T13:30:00Z'],
                 ['Actualizado el 24 de diciembre de 2026, 10:30 (hora de Chile)'],
                 ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos: 48 h previas al 24 dic',
+            ],
+            'one day, only the oldest over 48 h old' => [
+                ['2026-12-24T13:44:00Z', '2026-12-24T13:46:00Z'],
+                ['Actualizado el 24 de diciembre de 2026, 10:44 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:44 (hora de Chile)'],
                 'Focos: 48 h previas al 24 dic',
             ],
             'half calculated' => [

@@ -157,9 +157,9 @@ final class DetailRenderer
 
     /**
      * The date lines go by the oldest row. When the rows fall on more than one Chile day, the line says
-     * it is the oldest, and it is the flagged one if only that row is over 24 h old. Once the newest is
-     * over 24 h old too, the whole table is outdated: the newest time is flagged, and past 48 h its day
-     * heads the focos column.
+     * it is the oldest, and it is the flagged one if the oldest is over 24 h old and the newest is not.
+     * Once the newest is over 24 h old too, the whole table is outdated: the newest time is flagged, and
+     * past 48 h its day heads the focos column.
      *
      * @return array<string, mixed>
      */
