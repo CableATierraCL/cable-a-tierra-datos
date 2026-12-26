@@ -271,6 +271,115 @@ final class MacrozonaHeadlineTest extends TestCase
         $this->assertSame('1 comuna en nivel crítico: Yungay (Ñuble), por un foco de calor detectado.', $text);
     }
 
+    // ---- "hoy" and the 48 h window on old data (RG-1, RG-2) ----------------------------------
+
+    public function testDataFromYesterdayEveningInChileIsDatedNotCalledToday(): void
+    {
+        // 01:30Z on 26 Dec is 25 Dec 22:30 in Chile; "now" is midday on the 26th.
+        $now = gmmktime(15, 0, 0, 12, 26, 2026);
+        $summary = (new RegionSummarizer())->summarize(
+            'nuble',
+            self::risk([self::row('1', 'CRITICO', 1, 'FIRMS_TODAY', '2026-12-26T01:30:00Z', 'Yungay')]),
+            DatasetResult::none(),
+            $now,
+        );
+
+        $text = (string) MacrozonaHeadline::compose([$summary], $now);
+
+        $this->assertStringContainsString('detectado el 25 dic', $text);
+        $this->assertStringNotContainsString('hoy', $text);
+    }
+
+    /** @return array<string, array{?string, bool, string}> */
+    public static function datedWindowClauses(): array
+    {
+        return [
+            'cluster, singular' => ['FIRMS_CLUSTER', false, 'por varios focos de calor en las 48 h previas al 24 dic'],
+            'cluster, plural' => ['FIRMS_CLUSTER', true, 'por varios focos de calor en las 48 h previas al 24 dic'],
+            'today has no window' => ['FIRMS_TODAY', false, 'por un foco de calor detectado el 24 dic'],
+            'fwi has no window' => ['FWI', false, 'por condiciones meteorológicas extremas'],
+        ];
+    }
+
+    #[DataProvider('datedWindowClauses')]
+    public function testTheWindowCanBeDated(?string $driver, bool $plural, string $expected): void
+    {
+        $this->assertSame($expected, DriverCopy::clause($driver, $plural, 'el 24 dic', '24 dic'));
+    }
+
+    public function testARegionOlderThan48HoursNeverSaysHoyNorTheLast48Hours(): void
+    {
+        // One second past the limit: 2026-10-23 11:59:59Z.
+        $old = gmdate('Y-m-d\TH:i:s\Z', self::now() - 172801);
+
+        $text = $this->headline($this->padded([$this->summary('nuble', [
+            self::row('1', 'CRITICO', 1, 'FIRMS_TODAY', $old, 'Chillán'),
+            self::row('2', 'CRITICO', 4, 'FIRMS_CLUSTER', $old, 'Yungay'),
+        ])]));
+
+        $this->assertSame(
+            '2 comunas en nivel crítico: Chillán (Ñuble), por un foco de calor detectado el 23 oct; Yungay (Ñuble), por varios focos de calor en las 48 h previas al 23 oct. Datos desactualizados de Ñuble.',
+            $text,
+        );
+    }
+
+    public function testAtExactly48HoursTheWindowIsStillTheLast48Hours(): void
+    {
+        $limit = gmdate('Y-m-d\TH:i:s\Z', self::now() - 172800);
+
+        $text = $this->headline($this->padded([$this->summary('nuble', [self::row('1', 'CRITICO', 4, 'FIRMS_CLUSTER', $limit, 'Yungay')])]));
+
+        $this->assertSame('1 comuna en nivel crítico: Yungay (Ñuble), por varios focos de calor en las últimas 48 h. Datos desactualizados de Ñuble.', $text);
+    }
+
+    public function testComunasOfAnOldRegionAreDatedEachByItsOwnDay(): void
+    {
+        $text = $this->headline($this->padded([$this->summary('nuble', [
+            self::row('1', 'CRITICO', 4, 'FIRMS_CLUSTER', '2026-10-21T12:00:00Z', 'Chillán'),
+            self::row('2', 'CRITICO', 4, 'FIRMS_CLUSTER', '2026-10-22T12:00:00Z', 'Coihueco'),
+            self::row('3', 'CRITICO', 4, 'FIRMS_CLUSTER', '2026-10-22T13:00:00Z', 'Yungay'),
+        ])]));
+
+        $this->assertSame(
+            '3 comunas en nivel crítico: Chillán (Ñuble), por varios focos de calor en las 48 h previas al 21 oct; Coihueco y Yungay (Ñuble), por varios focos de calor en las 48 h previas al 22 oct. Datos desactualizados de Ñuble.',
+            $text,
+        );
+    }
+
+    /** RG-1 allows no "hoy" at all once the region is that old, even next to a newer comuna. */
+    public function testANewComunaInAnOldRegionIsDatedToo(): void
+    {
+        $text = $this->headline($this->padded([$this->summary('nuble', [
+            self::row('1', 'ALTO', 0, null, '2026-10-21T12:00:00Z'),
+            self::row('2', 'CRITICO', 1, 'FIRMS_TODAY', self::NOW, 'Yungay'),
+        ])]));
+
+        $this->assertSame('1 comuna en nivel crítico: Yungay (Ñuble), por un foco de calor detectado el 25 oct. Datos desactualizados de Ñuble.', $text);
+    }
+
+    public function testAnOldRegionWithAnUnknownDateNamesTheWindowByTheCalculation(): void
+    {
+        $summary = new RegionSummary(
+            'nuble',
+            'Ñuble',
+            Freshness::VeryStale,
+            4,
+            0,
+            ['CRITICO' => 1, 'ALTO' => 0, 'PREVENTIVO' => 0, 'NORMAL' => 0],
+            0,
+            1,
+            [['comunaId' => '1', 'nombre' => 'Yungay', 'driverKey' => 'FIRMS_CLUSTER', 'computedAt' => 'garbage']],
+            ['available' => false, 'year' => null, 'totalHa' => null, 'comunasWithData' => 0, 'comunasTotal' => 0, 'citation' => null],
+            self::now() - 200000,
+            200000,
+            ['risk' => 'cache', 'burned' => 'none'],
+        );
+
+        $text = MacrozonaHeadline::compose($this->padded([$summary]), self::now());
+
+        $this->assertSame('1 comuna en nivel crítico: Yungay (Ñuble), por varios focos de calor en las 48 h previas al cálculo. Datos desactualizados de Ñuble.', $text);
+    }
+
     public function testComposeNeverThrows(): void
     {
         // A non-string driver key violates the types and raises a TypeError under strict_types.
