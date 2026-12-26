@@ -65,7 +65,7 @@ final class MacrozonaHeadline
                 $stale[] = $summary->label;
             }
             foreach ($summary->criticalComunas as $comuna) {
-                $critical[] = [$summary->label, $comuna];
+                $critical[] = [$summary->label, $comuna, $summary->state === Freshness::VeryStale];
             }
         }
 
@@ -88,25 +88,29 @@ final class MacrozonaHeadline
         return implode(' ', $sentences);
     }
 
-    /** @param non-empty-list<array{string, array{comunaId: string, nombre: string, driverKey: ?string, computedAt: string}}> $critical */
+    /** @param non-empty-list<array{string, array{comunaId: string, nombre: string, driverKey: ?string, computedAt: string}, bool}> $critical */
     private static function criticalSentence(array $critical, int $now): string
     {
         $count = count($critical);
         $groups = [];
-        foreach (array_slice($critical, 0, self::MAX_NAMES) as [$label, $comuna]) {
+        foreach (array_slice($critical, 0, self::MAX_NAMES) as [$label, $comuna, $veryStale]) {
             $ts = LocalTime::parseUtc($comuna['computedAt']);
+            $day = $ts === null ? null : SpanishDate::day(LocalTime::at($ts));
+            // A region over 48 h old is dated throughout, like its table header: no "hoy".
             $cuando = match (true) {
                 $ts === null => null, // unknown date: say nothing rather than "hoy"
-                LocalTime::dateKey($ts) === LocalTime::dateKey($now) => 'hoy',
-                default => 'el ' . SpanishDate::day(LocalTime::at($ts)),
+                !$veryStale && LocalTime::dateKey($ts) === LocalTime::dateKey($now) => 'hoy',
+                default => 'el ' . $day,
             };
-            $groups[$label . '|' . $comuna['driverKey'] . '|' . $cuando][] = [$label, $comuna, $cuando];
+            // Without a date the window still ends at the calculation, never at the present.
+            $previasAl = $veryStale ? $day ?? 'cálculo' : null;
+            $groups[$label . '|' . $comuna['driverKey'] . '|' . $cuando][] = [$label, $comuna, $cuando, $previasAl];
         }
 
         $segments = [];
         foreach ($groups as $members) {
-            [$label, $first, $cuando] = $members[0];
-            $clause = DriverCopy::clause($first['driverKey'], count($members) > 1, $cuando);
+            [$label, $first, $cuando, $previasAl] = $members[0];
+            $clause = DriverCopy::clause($first['driverKey'], count($members) > 1, $cuando, $previasAl);
             $names = self::join(array_map(static fn (array $m): string => $m[1]['nombre'], $members));
             $segments[] = $names . ' (' . $label . ')' . ($clause !== null ? ', ' . $clause : '');
         }

@@ -61,6 +61,7 @@ Only `http(s)` and relative URLs are accepted; anything else is dropped.
 | Locks / backoff | `cat_datos_v1_lock_*` (30 s), `cat_datos_v1_backoff_*` (5 min), `cat_datos_v1_backoff_api` (5 min, any transport or HTTP failure pauses all requests) |
 | Steady state | about 288 risk + 3 burned requests per day, all from WP-Cron |
 | Page requests | serve cached or last-good data; a blocking 3 s fetch happens only with no last-good at all (or one older than its TTL + 6 h), at most once per PHP request |
+| Page cache lifetime | a page that shows live data asks LiteSpeed to keep it for at most 15 min, and never past midnight in Chile (`litespeed_control_set_ttl`); pages without live data are not limited, and an uncacheable response stays uncacheable |
 
 Cron cadence is 15 minutes because that equals the risk TTL. WP-Cron reschedules on a fixed grid while the transient is written a little later, so a run can find the previous transient still alive; the cron path therefore refreshes a pair once its last-good is at least TTL minus 2 minutes old (24 h minus 2 minutes for burned area, so burned is not refetched on every run). Page requests are unaffected. WP-Cron fires on traffic, so a system cron hitting `wp-cron.php` makes it punctual on a quiet site.
 

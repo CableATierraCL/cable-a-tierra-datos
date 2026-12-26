@@ -54,6 +54,28 @@ final class LocalTimeTest extends TestCase
         $this->assertSame('2026-10-24', LocalTime::dateKey(LocalTime::parseUtc('2026-10-25T02:30:00Z') ?? 0));
     }
 
+    /** @return array<string, array{string, int}> */
+    public static function midnights(): array
+    {
+        return [
+            'midday' => ['2026-12-26T15:00:00Z', 43200],
+            'ten minutes to midnight' => ['2026-12-27T02:50:00Z', 600],
+            'last second of the day' => ['2026-12-27T02:59:59Z', 1],
+            'exactly midnight' => ['2026-12-27T03:00:00Z', 86400],
+            // Clocks go back at 24:00 on 4 April, so 23:50 happens twice.
+            'April 23:50, first time' => ['2026-04-05T02:50:00Z', 4200],
+            'April 23:50, second time' => ['2026-04-05T03:50:00Z', 600],
+            // Clocks jump from 24:00 to 01:00 on 5 September: 6 September has no 00:00.
+            'September eve of the clock change' => ['2026-09-06T03:50:00Z', 600],
+        ];
+    }
+
+    #[DataProvider('midnights')]
+    public function testSecondsToMidnight(string $utc, int $seconds): void
+    {
+        $this->assertSame($seconds, LocalTime::secondsToMidnight(LocalTime::parseUtc($utc) ?? 0));
+    }
+
     public function testSpanishDateFormats(): void
     {
         $d = LocalTime::at(LocalTime::parseUtc('2026-10-24T12:10:00Z') ?? 0);
