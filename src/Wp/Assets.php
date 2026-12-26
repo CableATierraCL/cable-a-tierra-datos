@@ -27,7 +27,7 @@ final class Assets
     ) {
     }
 
-    /** The detail stylesheet (tables and methodology), enqueued up front on a singular page whose content has either shortcode. */
+    /** The detail stylesheet (tables, methodology, today's sentence), enqueued up front on a singular page whose content has one of them. */
     public static function detail(string $dir = CAT_DATOS_DIR): self
     {
         return new self($dir, self::DETAIL_HANDLE, self::DETAIL_PATH, static function (): bool {
@@ -36,7 +36,9 @@ final class Assets
             }
             $content = (string) get_post_field('post_content', get_queried_object_id());
 
-            return has_shortcode($content, DetailShortcode::TAG) || has_shortcode($content, MethodologyShortcode::TAG);
+            return has_shortcode($content, DetailShortcode::TAG)
+                || has_shortcode($content, MethodologyShortcode::TAG)
+                || has_shortcode($content, TodayShortcode::TAG);
         });
     }
 

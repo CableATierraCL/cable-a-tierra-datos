@@ -30,6 +30,7 @@ final class Plugin
         add_action('init', [self::class, 'registerShortcode']);
         add_action('init', [self::class, 'registerDetailShortcode']);
         add_action('init', [self::class, 'registerMethodologyShortcode']);
+        add_action('init', [self::class, 'registerTodayShortcode']);
         add_action('init', [self::class, 'ensureSchedule']);
         add_action('wp_enqueue_scripts', static function (): void {
             (new Assets())->onEnqueueScripts();
@@ -89,6 +90,12 @@ final class Plugin
     public static function registerMethodologyShortcode(): void
     {
         (new MethodologyShortcode(self::logger(), Assets::detail()))->register();
+    }
+
+    /** `init` callback. */
+    public static function registerTodayShortcode(): void
+    {
+        (new TodayShortcode(self::repository(), new SystemClock(), self::logger(), Assets::detail()))->register();
     }
 
     /** Shared, lazily built so that booting stays free of work. */

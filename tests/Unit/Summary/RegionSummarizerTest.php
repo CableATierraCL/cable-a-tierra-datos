@@ -133,6 +133,19 @@ final class RegionSummarizerTest extends TestCase
         $this->assertSame(7200, $s['ageSeconds']);
     }
 
+    public function testTheNewestComputedAtIsKeptToo(): void
+    {
+        $rows = [
+            self::row('a', computedAt: '2026-10-25T10:30:00Z'),
+            self::row('b', computedAt: '2026-10-25T11:00:00Z'),
+            self::row('c', computedAt: '2026-10-25T10:00:00Z'),
+        ];
+
+        $s = (new RegionSummarizer())->summarize('nuble', self::risk($rows), DatasetResult::none(), self::now());
+
+        $this->assertSame(gmmktime(11, 0, 0, 10, 25, 2026), $s->newestTs);
+    }
+
     /** @return array<string, array{int, string}> */
     public static function thresholds(): array
     {

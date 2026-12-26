@@ -89,10 +89,17 @@ final class DetailCssTest extends TestCase
             'cat-detail', 'cat-detail__nav', 'cat-detail__panel', 'cat-detail__title', 'cat-detail__asof', 'cat-detail__flag',
             'cat-detail__coverage', 'cat-detail__empty', 'cat-detail__scroll', 'cat-detail__table', 'cat-detail__num',
             'cat-detail__sw', 'cat-detail__sw--critico', 'cat-detail__sw--alto', 'cat-detail__sw--preventivo', 'cat-detail__sw--normal',
-            'cat-detail__foot', 'cat-detail__cite', 'cat-detail__sub', 'cat-detail__levels', 'cat-detail__terms', 'cat-detail__list',
+            'cat-detail__foot', 'cat-detail__cite', 'cat-detail__sub', 'cat-detail__levels', 'cat-detail__terms', 'cat-detail__list', 'cat-detail--today',
         ] as $class) {
             $this->assertStringContainsString('.' . $class, $this->css, "missing .$class");
         }
+    }
+
+    public function test_the_today_block_is_narrow_and_its_children_have_no_margins(): void
+    {
+        // After the base rule: both weigh the same, so the later one wins.
+        $this->assertMatchesRegularExpression('/\.cat-detail\{.*\.cat-detail--today\{gap:\.75rem;max-width:45rem\}/s', $this->css);
+        $this->assertMatchesRegularExpression('/\.cat-detail--today>\*[^{]*\{margin:0\}/', $this->css);
     }
 
     public function test_it_sizes_internals_to_the_container_and_never_to_the_viewport(): void

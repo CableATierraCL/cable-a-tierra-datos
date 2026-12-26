@@ -44,6 +44,7 @@ final class RegionSummarizer
         $firmsSeen = false;
         $firmsMissing = 0;
         $oldest = null;
+        $newest = null;
         $critical = [];
         $used = 0;
         foreach ($rows as $row) {
@@ -69,9 +70,8 @@ final class RegionSummarizer
                 $firmsMissing++;
             }
 
-            if ($oldest === null || $ts < $oldest) {
-                $oldest = $ts;
-            }
+            $oldest = min($oldest ?? $ts, $ts);
+            $newest = max($newest ?? $ts, $ts);
 
             if ($level === AlertLevel::Critico) {
                 $driver = is_string($row['alertDriver'] ?? null) ? AlertDriver::tryFrom($row['alertDriver']) : null;
@@ -109,6 +109,7 @@ final class RegionSummarizer
             $oldest,
             $age,
             $sources,
+            $newest,
         );
     }
 

@@ -20,7 +20,7 @@ use CableATierra\Datos\Summary\DriverCopy;
  */
 final class DetailRenderer
 {
-    private const UNAVAILABLE = 'Datos no disponibles por el momento';
+    public const UNAVAILABLE = 'Datos no disponibles por el momento';
 
     /** Renders started in this request; the first uses the bare region ids, later ones suffix them. */
     private static int $renders = 0;
@@ -158,7 +158,7 @@ final class DetailRenderer
             return $panel;
         }
 
-        $when = SpanishDate::long(LocalTime::at($d->freshnessTs));
+        $when = LocalTime::at($d->freshnessTs);
         $rows = array_map(static fn (array $r): array => [
             'name' => $r['name'],
             'swatch' => $r['level']->slug(),
@@ -173,10 +173,10 @@ final class DetailRenderer
             'unavailable' => false,
             'captionId' => 'cat-detail-cap-' . $region->value . '-' . $instance,
             'caption' => sprintf('Comunas de %s: nivel de alerta, focos y superficie quemada', $region->label()),
-            'asof' => 'Actualizado el ' . $when . ' (hora de Chile)',
-            'banner' => $d->state === Freshness::Ok ? null : 'Datos desactualizados · Último dato: ' . $when . ' (hora de Chile)',
+            'asof' => SpanishDate::updated($when),
+            'banner' => $d->state === Freshness::Ok ? null : SpanishDate::outdated($when),
             'coverage' => sprintf('%d de %d comunas con dato de superficie quemada', $d->withData, $d->total()),
-            'firmsHeader' => $d->state === Freshness::VeryStale ? 'Focos: 48 h previas al ' . SpanishDate::day(LocalTime::at($d->freshnessTs)) : 'Focos (48 h)',
+            'firmsHeader' => $d->state === Freshness::VeryStale ? 'Focos: 48 h previas al ' . SpanishDate::day($when) : 'Focos (48 h)',
             'burnedHeader' => $d->year !== null ? 'Superficie quemada ' . $d->year : 'Superficie quemada',
             'rows' => $rows,
         ] + $panel;
