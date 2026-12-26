@@ -9,12 +9,15 @@ use Brain\Monkey\Actions;
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use CableATierra\Datos\Wp\Cron;
+use CableATierra\Datos\Data\DatasetResult;
 use CableATierra\Datos\Data\Repository;
 use CableATierra\Datos\Port\HttpResponse;
+use CableATierra\Datos\Summary\RegionSummarizer;
 use CableATierra\Datos\Tests\Support\FakeCache;
 use CableATierra\Datos\Tests\Support\FakeClock;
 use CableATierra\Datos\Tests\Support\FakeHttpClient;
 use CableATierra\Datos\Tests\Support\FakeScheduler;
+use CableATierra\Datos\Tests\Support\SummaryFixtures;
 use CableATierra\Datos\Wp\Plugin;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +25,7 @@ use PHPUnit\Framework\TestCase;
 final class PluginTest extends TestCase
 {
     use MockeryPHPUnitIntegration;
+    use SummaryFixtures;
 
     protected function setUp(): void
     {
@@ -163,30 +167,65 @@ final class PluginTest extends TestCase
         Plugin::registerShortcode();
     }
 
-    public function test_the_band_renderer_is_wired_to_the_datos_page_gate(): void
+    private const CHILD_URL = 'https://site.test/datos/nofires/';
+
+    /** @var list<string> Paths looked up, in order. */
+    private array $lookups = [];
+
+    /** The /datos/ page always qualifies; the NoFires page under it only when asked. */
+    private function fakePages(bool $child = false): void
     {
-        Functions\expect('get_page_by_path')->once()->andReturn((object) ['ID' => 1734, 'post_status' => 'publish', 'post_content' => '[cat_datos_detalle]']);
+        $this->lookups = [];
+        Functions\when('get_page_by_path')->alias(function (string $path) use ($child): ?object {
+            $this->lookups[] = $path;
+            if ($path === 'datos/nofires' && !$child) {
+                return null;
+            }
+
+            return (object) ['ID' => $path === 'datos' ? 1734 : 2000, 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => '[cat_datos_detalle]'];
+        });
         Functions\when('has_shortcode')->justReturn(true);
-        Functions\when('get_permalink')->justReturn('https://site.test/datos/');
+        Functions\when('get_permalink')->alias(static fn (int $id): string => $id === 2000 ? self::CHILD_URL : 'https://site.test/datos/');
         foreach (['esc_url_raw', 'esc_url', 'esc_html', 'esc_attr'] as $escaper) {
             Functions\when($escaper)->returnArg();
         }
+    }
+
+    public function test_the_band_renderer_is_wired_to_the_datos_page_gate(): void
+    {
+        $this->fakePages();
 
         $html = Plugin::bandRenderer()->unavailable();
 
         $this->assertStringContainsString('href="https://site.test/datos/"', $html);
+        $this->assertSame(['datos/nofires', 'datos'], $this->lookups);
+    }
+
+    /** "Child qualifies": the button and the region links move, at one resolution per request. */
+    public function test_the_band_links_to_the_nofires_page_when_it_qualifies(): void
+    {
+        $this->fakePages(child: true);
+        Filters\expectApplied('cat_datos_explore_url')->twice()->with(self::CHILD_URL)->andReturnFirstArg();
+        // One region with data is enough for the cards; the other two render as unavailable, links included.
+        $summary = (new RegionSummarizer())->summarize('nuble', self::risk([self::row('1')]), DatasetResult::none(), self::now());
+
+        $html = Plugin::bandRenderer()->render([$summary], self::now());
+        Plugin::bandRenderer()->unavailable();
+
+        preg_match_all('~href="(https://site\.test/[^"]*)"~', $html, $m);
+        $this->assertEqualsCanonicalizing([self::CHILD_URL, self::CHILD_URL . '#nuble', self::CHILD_URL . '#biobio', self::CHILD_URL . '#araucania'], $m[1]);
+        $this->assertSame(['datos/nofires'], $this->lookups);
     }
 
     public function test_reset_datos_page_forgets_the_memoized_lookup(): void
     {
-        Functions\expect('get_page_by_path')->twice()->andReturn(null);
-        foreach (['esc_url_raw', 'esc_url', 'esc_html', 'esc_attr'] as $escaper) {
-            Functions\when($escaper)->returnArg();
-        }
+        $this->fakePages();
 
         Plugin::bandRenderer()->unavailable();
         Plugin::resetDatosPage();
         Plugin::bandRenderer()->unavailable();
+
+        $this->assertSame(['datos/nofires', 'datos', 'datos/nofires', 'datos'], $this->lookups);
     }
 
     public function test_lifecycle_hooks_use_the_given_plugin_file(): void

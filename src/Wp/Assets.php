@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace CableATierra\Datos\Wp;
 
 /**
- * A plugin stylesheet. Registered on wp_enqueue_scripts and enqueued up front when the request
- * needs it (the band: the front page; the detail tables: a page whose content has the shortcode);
- * the shortcode enqueues it too. A block theme renders the template before wp_head, so a style
- * enqueued while the shortcode runs still prints in <head>; in a classic theme it lands in the
- * footer, which is why the up-front enqueue exists as well.
+ * A plugin stylesheet. Registered on wp_enqueue_scripts; the shortcode enqueues it. A block theme
+ * renders the template before wp_head, so a style enqueued while the shortcode runs still prints
+ * in <head>; in a classic theme it lands in the footer, which is why the detail stylesheet is also
+ * enqueued up front on a page whose content has one of its shortcodes. The band stylesheet is not:
+ * no page needs it unless the shortcode actually renders.
  */
 final class Assets
 {
@@ -18,7 +18,7 @@ final class Assets
     private const PATH = 'assets/css/band.css';
     private const DETAIL_PATH = 'assets/css/detail.css';
 
-    /** @param ?\Closure $upFront Whether to enqueue on this request; the front page when null. */
+    /** @param ?\Closure $upFront Whether to enqueue on this request before anything renders; never when null. */
     public function __construct(
         private readonly string $dir = CAT_DATOS_DIR,
         private readonly string $handle = self::HANDLE,
@@ -58,7 +58,7 @@ final class Assets
     {
         try {
             $this->register();
-            if ($this->upFront === null ? is_front_page() : ($this->upFront)()) {
+            if ($this->upFront !== null && ($this->upFront)()) {
                 wp_enqueue_style($this->handle);
             }
         } catch (\Throwable) {

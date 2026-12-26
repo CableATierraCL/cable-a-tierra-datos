@@ -28,7 +28,7 @@ WordPress plugin that shows NoFires fire-risk data for Nuble, Biobio and La Arau
 | Shortcode | `[cat_datos_metodologia]` renders the static methodology text. It reads no data and enqueues only the stylesheet. |
 | Shortcode | `[cat_datos_hoy]` renders one sentence about today's fire risk in the three regions, with its date. It reads only the risk data and enqueues only the stylesheet. If there is no data it says "Datos no disponibles por el momento". |
 | Shortcode | `[cat_datos_guia]` renders a short guide to reading the comuna tables: what each word in them means. It reads no data and enqueues only the stylesheet. |
-| Stylesheet | `assets/css/band.css`, versioned by file modification time. Enqueued on the front page and by the shortcode. `assets/css/detail.css` serves the other four shortcodes. |
+| Stylesheet | `assets/css/band.css`, versioned by file modification time. Enqueued only where the band shortcode renders. `assets/css/detail.css` serves the other four shortcodes. |
 | PHP API v1 | `cat_datos_api_version()`, `cat_datos_get_region_summary( $region )`, `cat_datos_get_comunas( $region )`. Region ids: `nuble`, `biobio`, `araucania`. |
 | Cron | `cat_datos_refresh`, every 15 minutes (custom schedule `cat_datos_15min`). |
 
@@ -41,11 +41,11 @@ Contract, return shapes and guarantees are documented next to the functions in [
 | Filter | Default | Effect |
 |--------|---------|--------|
 | `cat_datos_methodology_url` | `''` | URL of the methodology page. The "Como se calcula" link renders only when this is non-empty. |
-| `cat_datos_explore_url` | URL of the `/datos/` page when it passes the gate, else `''` | Target of the "Explorar los datos" button and base of the region links on the band cards (`{url}#nuble`, `#biobio`, `#araucania`). Both render only when the final value is non-empty. |
+| `cat_datos_explore_url` | URL of the NoFires page (path `datos/nofires`) when it passes the gate, else URL of the `/datos/` page when it does, else `''` | Target of the "Explorar los datos" button and base of the region links on the band cards (`{url}#nuble`, `#biobio`, `#araucania`). Both render only when the final value is non-empty. |
 
 Only `http(s)` and relative URLs are accepted; anything else is dropped.
 
-**Explore gate.** By default the band links to the detail page only when the page with path `datos` exists, is published, and its content contains `[cat_datos_detalle]` (attributes allowed; `[cat_datos_metodologia]` alone does not count). The lookup runs once per request and only when a band renders. The filter receives that detected URL and has the last word: a non-empty value wins even when the page fails the gate, and `''` hides the button and the card links. A URL that is not `http(s)` or site-relative also hides them.
+**Explore gate.** A page passes the gate when it is published, has no password and its own content contains `[cat_datos_detalle]` (attributes allowed; `[cat_datos_metodologia]` alone does not count). The shortcode has to be written in the page itself: inside a synced pattern or a template it is not seen. By default the band links to the page with path `datos/nofires` when it passes; otherwise to the page with path `datos` when it passes; otherwise it shows no link. Each path is looked up at most once per request, and only when needed. The filter receives that detected URL and has the last word: a non-empty value wins even when the page fails the gate, and `''` hides the button and the card links. A URL that is not `http(s)` or site-relative also hides them.
 
 ### Actions
 
