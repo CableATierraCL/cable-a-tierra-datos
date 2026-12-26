@@ -43,6 +43,8 @@ final class DetailShortcode
             $this->enqueueTabs();
 
             $now = $this->clock->now();
+            // Before reading data, so an "unavailable" page is short-lived too.
+            PageCache::limit($now);
             $details = [];
             foreach (Region::cases() as $region) {
                 try {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CableATierra\Datos\Tests\Unit\Wp;
 
 use Brain\Monkey;
+use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 use CableATierra\Datos\Render\Templates;
 use CableATierra\Datos\Tests\Support\DetailHtml;
@@ -107,6 +108,14 @@ final class MethodologyShortcodeTest extends TestCase
 
         $this->assertSame([\CableATierra\Datos\Port\Logger::class, Templates::class, Assets::class], $types);
         $this->assertNotSame('', $this->shortcode()->render(['ignored' => '1']));
+    }
+
+    /** PR-5 "Static page": nothing here goes stale, so the cache keeps its own lifetime. */
+    public function test_it_sends_no_page_cache_lifetime(): void
+    {
+        Actions\expectDone('litespeed_control_set_ttl')->never();
+
+        $this->assertStringContainsString('id="metodologia"', $this->shortcode()->render());
     }
 
     public function test_it_is_unaffected_by_attributes(): void

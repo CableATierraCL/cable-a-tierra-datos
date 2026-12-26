@@ -41,6 +41,8 @@ final class Shortcode
             $this->enqueueStyles();
 
             $now = $this->clock->now();
+            // Before reading data, so an "unavailable" page is short-lived too.
+            PageCache::limit($now);
             $summarizer = new RegionSummarizer();
             $summaries = [];
             foreach (Region::cases() as $region) {

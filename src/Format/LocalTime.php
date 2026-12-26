@@ -38,6 +38,15 @@ final class LocalTime
         return (new DateTimeImmutable('@' . $timestamp))->format('Y-m-d\TH:i:s\Z');
     }
 
+    /**
+     * Seconds left until Chile's next calendar day starts; at least 1. Asking the zone for
+     * "tomorrow" keeps the clock-change days right, which 86400 minus the time of day would not.
+     */
+    public static function secondsToMidnight(int $timestamp): int
+    {
+        return self::at($timestamp)->modify('tomorrow')->getTimestamp() - $timestamp;
+    }
+
     /** Calendar day in Chile, "Y-m-d". */
     public static function dateKey(int $timestamp): string
     {

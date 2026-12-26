@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace CableATierra\Datos\Tests\Unit\Wp;
 
 use Brain\Monkey;
+use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 use CableATierra\Datos\Data\Repository;
 use CableATierra\Datos\Domain\Dataset;
+use CableATierra\Datos\Format\LocalTime;
 use CableATierra\Datos\Port\Clock;
 use CableATierra\Datos\Port\HttpResponse;
 use CableATierra\Datos\Render\BandRenderer;
@@ -109,6 +111,32 @@ final class ShortcodeTest extends TestCase
         $this->shortcode()->render();
 
         $this->assertSame(['cat-datos-band'], $this->enqueued);
+    }
+
+    public function test_it_limits_the_page_cache_lifetime_of_a_live_page(): void
+    {
+        $this->warmCache();
+        $this->clock->now = LocalTime::parseUtc('2026-12-26T15:00:00Z') ?? 0;
+        Actions\expectDone('litespeed_control_set_ttl')->once()->with(900, \Mockery::type('string'));
+
+        $this->shortcode()->render();
+    }
+
+    public function test_near_midnight_the_lifetime_ends_with_the_day(): void
+    {
+        $this->warmCache();
+        $this->clock->now = LocalTime::parseUtc('2026-12-27T02:50:00Z') ?? 0;
+        Actions\expectDone('litespeed_control_set_ttl')->once()->with(600, \Mockery::type('string'));
+
+        $this->shortcode()->render();
+    }
+
+    public function test_the_unavailable_band_is_short_lived_too(): void
+    {
+        $this->clock->now = LocalTime::parseUtc('2026-12-26T15:00:00Z') ?? 0;
+        Actions\expectDone('litespeed_control_set_ttl')->once()->with(900, \Mockery::type('string'));
+
+        $this->assertStringContainsString('Datos no disponibles por el momento', $this->shortcode()->render());
     }
 
     public function test_with_everything_unavailable_it_still_returns_the_band_with_a_message(): void

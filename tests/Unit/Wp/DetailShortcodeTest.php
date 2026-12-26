@@ -9,6 +9,7 @@ use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 use CableATierra\Datos\Data\Repository;
 use CableATierra\Datos\Domain\Dataset;
+use CableATierra\Datos\Format\LocalTime;
 use CableATierra\Datos\Port\Clock;
 use CableATierra\Datos\Port\HttpResponse;
 use CableATierra\Datos\Render\DetailRenderer;
@@ -215,6 +216,32 @@ final class DetailShortcodeTest extends TestCase
 
         $ids = array_map(static fn ($n) => $n->nodeValue, iterator_to_array($this->xpath('<div>' . $first . $second . '</div>')->query('//@id')));
         $this->assertSame($ids, array_values(array_unique($ids)));
+    }
+
+    // ---- page cache lifetime (PR-5) ----------------------------------------------------------
+
+    public function test_it_limits_the_page_cache_lifetime_of_a_live_page(): void
+    {
+        $this->warmCache();
+        Actions\expectDone('litespeed_control_set_ttl')->once()->with(900, \Mockery::type('string'));
+
+        $this->shortcode()->render();
+    }
+
+    public function test_near_midnight_the_lifetime_ends_with_the_day(): void
+    {
+        $this->warmCache();
+        $this->clock->now = LocalTime::parseUtc('2026-12-27T02:50:00Z') ?? 0;
+        Actions\expectDone('litespeed_control_set_ttl')->once()->with(600, \Mockery::type('string'));
+
+        $this->shortcode()->render();
+    }
+
+    public function test_the_unavailable_page_is_short_lived_too(): void
+    {
+        Actions\expectDone('litespeed_control_set_ttl')->once()->with(900, \Mockery::type('string'));
+
+        $this->assertStringContainsString('Datos no disponibles por el momento', $this->shortcode()->render());
     }
 
     // ---- wiring ------------------------------------------------------------------------------
