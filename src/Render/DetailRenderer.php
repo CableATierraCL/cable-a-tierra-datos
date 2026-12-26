@@ -155,7 +155,13 @@ final class DetailRenderer
         return wp_kses_post($out);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The date lines go by the oldest row. When the rows fall on more than one Chile day, the line says
+     * it is the oldest, is printed once (flagged when over 24 h old), and no single day heads the focos
+     * column.
+     *
+     * @return array<string, mixed>
+     */
     private function panel(RegionDetail $d, Region $region, string $id, int $instance): array
     {
         $panel = ['detail' => $d, 'region' => $region->value, 'id' => $id, 'name' => $region->label(), 'unavailable' => true, 'extra' => $this->extra($d, $region)];
@@ -164,6 +170,13 @@ final class DetailRenderer
         }
 
         $when = LocalTime::at($d->freshnessTs);
+        $mixed = $d->newestTs !== null && LocalTime::dateKey($d->newestTs) !== LocalTime::dateKey($d->freshnessTs);
+        $old = $d->state !== Freshness::Ok;
+        [$asof, $banner] = match (true) {
+            !$mixed => [SpanishDate::updated($when), $old ? SpanishDate::outdated($when) : null],
+            $old => [null, SpanishDate::oldest($when)],
+            default => [SpanishDate::oldest($when), null],
+        };
         $rows = array_map(static fn (array $r): array => [
             'name' => $r['name'],
             'swatch' => $r['level']->slug(),
@@ -178,10 +191,10 @@ final class DetailRenderer
             'unavailable' => false,
             'captionId' => 'cat-detail-cap-' . $region->value . '-' . $instance,
             'caption' => sprintf('Comunas de %s: nivel de alerta, focos y superficie quemada', $region->label()),
-            'asof' => SpanishDate::updated($when),
-            'banner' => $d->state === Freshness::Ok ? null : SpanishDate::outdated($when),
+            'asof' => $asof,
+            'banner' => $banner,
             'coverage' => sprintf('%d de %d comunas con dato de superficie quemada', $d->withData, $d->total()),
-            'firmsHeader' => $d->state === Freshness::VeryStale ? 'Focos: 48 h previas al ' . SpanishDate::day($when) : 'Focos (48 h)',
+            'firmsHeader' => $d->state === Freshness::VeryStale && !$mixed ? 'Focos: 48 h previas al ' . SpanishDate::day($when) : 'Focos (48 h)',
             'burnedHeader' => $d->year !== null ? 'Superficie quemada ' . $d->year : 'Superficie quemada',
             'rows' => $rows,
         ] + $panel;

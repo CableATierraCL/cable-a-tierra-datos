@@ -12,7 +12,9 @@ defined('ABSPATH') || exit;
 <?php if ($view['unavailable']) : ?>
 <p class="cat-detail__empty">Datos no disponibles por el momento</p>
 <?php else : ?>
+<?php if ($view['asof'] !== null) : ?>
 <p class="cat-detail__asof"><?php echo esc_html((string) $view['asof']); ?></p>
+<?php endif; ?>
 <?php if ($view['banner'] !== null) : ?>
 <p class="cat-detail__flag" role="status"><?php echo esc_html((string) $view['banner']); ?></p>
 <?php endif; ?>

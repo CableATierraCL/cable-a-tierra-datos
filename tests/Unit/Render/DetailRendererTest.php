@@ -9,6 +9,7 @@ use Brain\Monkey\Actions;
 use CableATierra\Datos\Data\DatasetResult;
 use CableATierra\Datos\Detail\RegionDetail;
 use CableATierra\Datos\Domain\Attribution;
+use CableATierra\Datos\Format\LocalTime;
 use CableATierra\Datos\Render\DetailRenderer;
 use CableATierra\Datos\Tests\Support\DetailHtml;
 use CableATierra\Datos\Tests\Support\SummaryFixtures;
@@ -210,7 +211,131 @@ final class DetailRendererTest extends TestCase
 
         $x = $this->xpath($this->html([$d]));
 
-        $this->assertSame('Actualizado el 24 de octubre de 2026, 22:30 (hora de Chile)', $this->text($x, '//p[contains(@class,"cat-detail__asof")]'));
+        // The two rows fall on 24 and 25 October in Chile, so the line says it is the oldest one.
+        $this->assertSame('El dato más antiguo es del 24 de octubre de 2026, 22:30 (hora de Chile)', $this->text($x, '//p[contains(@class,"cat-detail__asof")]'));
+    }
+
+    // ---- date line with data from more than one day -------------------------------------------
+
+    /** 26 Dec 2026, 10:45 in Chile. */
+    private const NOON = '2026-12-26T13:45:00Z';
+
+    /** @param list<string> $computedAt One critical "foco hoy" row per time. */
+    private function calculatedAt(array $computedAt, string $region = 'biobio', string $now = self::NOON): RegionDetail
+    {
+        $rows = [];
+        foreach ($computedAt as $i => $at) {
+            $rows[] = self::row($region . $i, 'CRITICO', 1, 'FIRMS_TODAY', $at, 'C' . $i);
+        }
+
+        return $this->detail($region, $rows, null, LocalTime::parseUtc($now));
+    }
+
+    /** @return array{asof: list<string>, status: list<string>, header: string} */
+    private function dateLines(RegionDetail $d): array
+    {
+        DetailRenderer::resetInstances();
+        $x = $this->xpath($this->html([$d]));
+        $texts = static fn (string $query): array => array_map(static fn ($n) => trim($n->textContent), iterator_to_array($x->query($query)));
+
+        return [
+            'asof' => $texts('//p[@class="cat-detail__asof"]'),
+            'status' => $texts('//p[@class="cat-detail__flag"][@role="status"]'),
+            'header' => $this->text($x, '(//thead/tr/th)[4]'),
+        ];
+    }
+
+    /** @return array<string, array{list<string>, list<string>, list<string>, string}> times, date line, flag, focos header */
+    public static function dateCases(): array
+    {
+        $oldest = 'El dato más antiguo es del ';
+
+        return [
+            'one day, fresh' => [
+                ['2026-12-26T13:41:00Z', '2026-12-26T13:30:00Z'],
+                ['Actualizado el 26 de diciembre de 2026, 10:30 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'one day, over 48 h old' => [
+                ['2026-12-24T13:41:00Z', '2026-12-24T13:30:00Z'],
+                ['Actualizado el 24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos: 48 h previas al 24 dic',
+            ],
+            'half calculated' => [
+                ['2026-12-26T01:41:00Z', '2026-12-26T13:41:00Z'],
+                [$oldest . '25 de diciembre de 2026, 22:41 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'mixed, exactly 24 h old' => [
+                ['2026-12-25T13:45:00Z', '2026-12-26T13:41:00Z'],
+                [$oldest . '25 de diciembre de 2026, 10:45 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'mixed, 24 h and a second' => [
+                ['2026-12-25T13:44:59Z', '2026-12-26T13:41:00Z'],
+                [],
+                [$oldest . '25 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'one comuna left behind, over 48 h' => [
+                ['2026-12-23T13:30:00Z', '2026-12-26T13:30:00Z', '2026-12-26T13:41:00Z'],
+                [],
+                [$oldest . '23 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'minutes apart across midnight in Chile' => [
+                ['2026-12-26T02:59:00Z', '2026-12-26T03:01:00Z'],
+                [$oldest . '25 de diciembre de 2026, 23:59 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+            'one Chile day on two UTC days' => [
+                ['2026-12-25T23:00:00Z', '2026-12-26T02:00:00Z'],
+                ['Actualizado el 25 de diciembre de 2026, 20:00 (hora de Chile)'],
+                [],
+                'Focos (48 h)',
+            ],
+        ];
+    }
+
+    /**
+     * @param list<string> $computedAt
+     * @param list<string> $asof
+     * @param list<string> $status
+     */
+    #[DataProvider('dateCases')]
+    public function test_the_date_line_depends_on_the_chile_days_of_the_rows(array $computedAt, array $asof, array $status, string $header): void
+    {
+        $this->assertSame(['asof' => $asof, 'status' => $status, 'header' => $header], $this->dateLines($this->calculatedAt($computedAt)));
+    }
+
+    public function test_only_the_region_with_rows_from_two_days_changes(): void
+    {
+        $today = ['2026-12-26T13:41:00Z'];
+
+        $x = $this->xpath($this->html([
+            $this->calculatedAt($today, 'nuble'),
+            $this->calculatedAt(['2026-12-26T01:41:00Z', ...$today]),
+            $this->calculatedAt($today, 'araucania'),
+        ]));
+
+        foreach ([0, 2] as $i) {
+            $this->assertSame('Actualizado el 26 de diciembre de 2026, 10:41 (hora de Chile)', $this->text($x, './p[@class="cat-detail__asof"]', $this->panel($x, $i)));
+        }
+        $this->assertStringStartsWith('El dato más antiguo es del 25', $this->text($x, './p[@class="cat-detail__asof"]', $this->panel($x, 1)));
+    }
+
+    public function test_a_detail_without_a_newest_time_is_not_mixed(): void
+    {
+        $built = $this->calculatedAt(['2026-12-24T13:30:00Z']);
+        $bare = new RegionDetail($built->region, $built->label, $built->state, $built->freshnessTs, $built->rows, $built->withData, $built->year, $built->citation);
+
+        $this->assertNull($bare->newestTs);
+        $this->assertSame($this->dateLines($built), $this->dateLines($bare));
     }
 
     public function test_the_coverage_line_comes_right_before_the_table(): void

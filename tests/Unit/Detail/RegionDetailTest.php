@@ -133,6 +133,14 @@ final class RegionDetailTest extends TestCase
         $this->assertSame(gmmktime(1, 30, 0, 10, 25, 2026), $d->freshnessTs);
     }
 
+    public function test_it_also_keeps_the_newest_computed_at(): void
+    {
+        $d = $this->build([self::row('G.1', 'ALTO', 1, null, '2026-10-25T10:00:00Z', 'A'), self::row('G.2', 'ALTO', 1, null, '2026-10-25T01:30:00Z', 'B')]);
+
+        $this->assertSame(gmmktime(10, 0, 0, 10, 25, 2026), $d->newestTs);
+        $this->assertNull(RegionDetail::unavailable('biobio')->newestTs);
+    }
+
     /** @return array<string, array{int, Freshness}> */
     public static function ages(): array
     {
