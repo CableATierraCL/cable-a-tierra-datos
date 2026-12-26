@@ -280,11 +280,30 @@ final class FactsTest extends TestCase
         $this->assertStringContainsString($view['driversNote'], $texts['Causa']);
         foreach ([
             'un mismo incendio puede dejar varios focos' => ['Foco de calor', 4],
-            'en cualquier tipo de cobertura; no es deforestación ni pérdida de bosque' => ['Superficie quemada', 5],
+            'en cualquier tipo de terreno, no solo en bosques; no es deforestación ni pérdida de bosque' => ['Superficie quemada', 5],
         ] as $phrase => [$term, $limitation]) {
             $this->assertStringContainsString($phrase, $view['limitations'][$limitation]);
             $this->assertStringContainsString($phrase, $texts[$term]);
         }
+    }
+
+    /** Final wording, approved by the team: these two are pinned in full. */
+    public function test_the_approved_sentences_about_risk_and_burned_area(): void
+    {
+        $limitations = Facts::view()['limitations'];
+        $texts = self::guideTexts();
+        $risk = 'Es un índice de riesgo, no probabilidad de incendio: un nivel alto indica condiciones favorables para el fuego, no que vaya a ocurrir un incendio.';
+
+        $this->assertSame($risk, $limitations[0]);
+        $this->assertStringEndsWith(' ' . $risk, $texts['Nivel']);
+        $this->assertSame(
+            'La superficie quemada es área afectada por fuego en el año indicado, en cualquier tipo de terreno, no solo en bosques; no es deforestación ni pérdida de bosque. En algunas comunas puede faltar y entonces se muestra «Sin dato».',
+            $limitations[5],
+        );
+        $this->assertSame(
+            'Hectáreas afectadas por fuego en un año calendario, en cualquier tipo de terreno, no solo en bosques; no es deforestación ni pérdida de bosque.',
+            $texts['Superficie quemada'],
+        );
     }
 
     public function test_the_guide_follows_the_word_and_symbol_rules_of_the_methodology(): void

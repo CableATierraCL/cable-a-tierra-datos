@@ -46,10 +46,10 @@ final class Facts
     /* Said in two places: kept once, so the two cannot drift apart. */
     private const FWI_MEASURES = 'mide qué tan favorable es el tiempo actual para que un fuego se inicie y se propague';
     private const FWI_APPROXIMATION = 'una aproximación simplificada, no el cálculo oficial del sistema canadiense';
-    private const RISK_INDEX = 'Es un índice de riesgo, no probabilidad de incendio: un nivel alto indica condiciones favorables, no que vaya a ocurrir un incendio.';
+    private const RISK_INDEX = 'Es un índice de riesgo, no probabilidad de incendio: un nivel alto indica condiciones favorables para el fuego, no que vaya a ocurrir un incendio.';
     private const CAUSE_NOTE = 'La columna «Causa» solo se muestra en las comunas de nivel Crítico y Alto. En los demás niveles aparece «—».';
     private const SEVERAL_FOCI = 'un mismo incendio puede dejar varios focos';
-    private const ANY_COVER = 'en cualquier tipo de cobertura; no es deforestación ni pérdida de bosque';
+    private const ANY_COVER = 'en cualquier tipo de terreno, no solo en bosques; no es deforestación ni pérdida de bosque';
 
     /** @return array<string, mixed> Plain text only; escaping happens in the template. */
     public static function view(): array
