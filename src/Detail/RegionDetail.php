@@ -18,6 +18,7 @@ use CableATierra\Datos\Summary\RegionSummarizer;
  * Row `burnedHa` is null when the comuna has no burned figure (never coerced to 0); a real 0.0
  * stays 0.0. `today` tells whether the row was computed on the same Chile calendar day as `$now`.
  * `freshnessTs` is the oldest row's time and `newestTs` the latest: they can fall on different days.
+ * `state` is the freshness of the oldest row and `newestState` that of the latest.
  *
  * @phpstan-type Row array{comunaId: string, name: string, level: AlertLevel, driver: ?string, firms: ?int, today: bool, burnedHa: ?float}
  */
@@ -36,6 +37,7 @@ final readonly class RegionDetail
         public ?int $year,
         public ?string $citation,
         public ?int $newestTs = null,
+        public ?Freshness $newestState = null,
     ) {
     }
 
@@ -71,7 +73,9 @@ final readonly class RegionDetail
             ];
         }
 
-        return new self($regionId, $summary->label, $summary->state, $summary->freshnessTs, $rows, $withData, $summary->burned['year'], $summary->burned['citation'], $summary->newestTs);
+        $newestState = $summary->newestTs === null ? null : RegionSummarizer::freshness($now - $summary->newestTs);
+
+        return new self($regionId, $summary->label, $summary->state, $summary->freshnessTs, $rows, $withData, $summary->burned['year'], $summary->burned['citation'], $summary->newestTs, $newestState);
     }
 
     /** No usable risk data: no rows, state `unavailable`. */

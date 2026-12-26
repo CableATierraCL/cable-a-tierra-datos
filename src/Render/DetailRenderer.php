@@ -157,8 +157,9 @@ final class DetailRenderer
 
     /**
      * The date lines go by the oldest row. When the rows fall on more than one Chile day, the line says
-     * it is the oldest, is printed once (flagged when over 24 h old), and no single day heads the focos
-     * column.
+     * it is the oldest, and it is the flagged one if only that row is over 24 h old. Once the newest is
+     * over 24 h old too, the whole table is outdated: the newest time is flagged, and past 48 h its day
+     * heads the focos column.
      *
      * @return array<string, mixed>
      */
@@ -172,8 +173,12 @@ final class DetailRenderer
         $when = LocalTime::at($d->freshnessTs);
         $mixed = $d->newestTs !== null && LocalTime::dateKey($d->newestTs) !== LocalTime::dateKey($d->freshnessTs);
         $old = $d->state !== Freshness::Ok;
+        // The newest row: the only day there is, unless the rows are mixed.
+        $newest = $mixed ? LocalTime::at($d->newestTs) : $when;
+        $newestState = $mixed ? $d->newestState ?? Freshness::Ok : $d->state;
         [$asof, $banner] = match (true) {
             !$mixed => [SpanishDate::updated($when), $old ? SpanishDate::outdated($when) : null],
+            $newestState !== Freshness::Ok => [SpanishDate::oldest($when), SpanishDate::outdated($newest)],
             $old => [null, SpanishDate::oldest($when)],
             default => [SpanishDate::oldest($when), null],
         };
@@ -194,7 +199,7 @@ final class DetailRenderer
             'asof' => $asof,
             'banner' => $banner,
             'coverage' => sprintf('%d de %d comunas con dato de superficie quemada', $d->withData, $d->total()),
-            'firmsHeader' => $d->state === Freshness::VeryStale && !$mixed ? 'Focos: 48 h previas al ' . SpanishDate::day($when) : 'Focos (48 h)',
+            'firmsHeader' => $newestState === Freshness::VeryStale ? 'Focos: 48 h previas al ' . SpanishDate::day($newest) : 'Focos (48 h)',
             'burnedHeader' => $d->year !== null ? 'Superficie quemada ' . $d->year : 'Superficie quemada',
             'rows' => $rows,
         ] + $panel;

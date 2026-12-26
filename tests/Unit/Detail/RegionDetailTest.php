@@ -141,6 +141,15 @@ final class RegionDetailTest extends TestCase
         $this->assertNull(RegionDetail::unavailable('biobio')->newestTs);
     }
 
+    public function test_the_newest_row_has_its_own_freshness_state(): void
+    {
+        $d = $this->build([self::row('G.1', 'ALTO', 1, null, '2026-10-25T10:00:00Z', 'A'), self::row('G.2', 'ALTO', 1, null, '2026-10-22T10:00:00Z', 'B')]);
+
+        $this->assertSame(Freshness::VeryStale, $d->state);
+        $this->assertSame(Freshness::Ok, $d->newestState);
+        $this->assertNull(RegionDetail::unavailable('biobio')->newestState);
+    }
+
     /** @return array<string, array{int, Freshness}> */
     public static function ages(): array
     {

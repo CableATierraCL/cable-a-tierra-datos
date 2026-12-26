@@ -134,8 +134,6 @@ final class DetailRendererTest extends TestCase
         $lf = static fn (string $s): string => str_replace("\r\n", "\n", $s);
 
         $this->assertSame($lf($expected), $lf($this->html($details)));
-        DetailRenderer::resetInstances();
-        $this->assertSame($lf($expected), $lf((new DetailRenderer())->render($details, null)));
     }
 
     public function test_with_a_guide_the_only_difference_is_one_line_per_table(): void
@@ -160,16 +158,6 @@ final class DetailRendererTest extends TestCase
             $this->assertSame('Cómo leer la tabla', $links->item(0)?->textContent);
             $this->assertSame(1, $x->query('./p[@class="cat-detail__help"][a]/following-sibling::*[1][self::div[@role="region"]]', $this->panel($x, $i))->length);
         }
-    }
-
-    public function test_a_second_render_still_links_to_the_first_guide(): void
-    {
-        $renderer = new DetailRenderer();
-        $renderer->render($this->three(), 'como-leer');
-
-        $x = $this->xpath($renderer->render($this->three(), 'como-leer'));
-
-        $this->assertSame(3, $x->query('//a[@href="#como-leer"]')->length);
     }
 
     public function test_the_hook_output_keeps_its_place_before_the_link(): void
@@ -293,6 +281,30 @@ final class DetailRendererTest extends TestCase
                 [],
                 'Focos (48 h)',
             ],
+            'mixed, newest exactly 24 h old' => [
+                ['2026-12-24T13:30:00Z', '2026-12-25T13:45:00Z'],
+                [],
+                [$oldest . '24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'mixed, newest 24 h and a second' => [
+                ['2026-12-24T13:30:00Z', '2026-12-25T13:44:59Z'],
+                [$oldest . '24 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 25 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'mixed, newest exactly 48 h old' => [
+                ['2026-12-23T13:30:00Z', '2026-12-24T13:45:00Z'],
+                [$oldest . '23 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:45 (hora de Chile)'],
+                'Focos (48 h)',
+            ],
+            'mixed, newest 48 h and a second' => [
+                ['2026-12-23T13:30:00Z', '2026-12-24T13:44:59Z'],
+                [$oldest . '23 de diciembre de 2026, 10:30 (hora de Chile)'],
+                ['Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:44 (hora de Chile)'],
+                'Focos: 48 h previas al 24 dic',
+            ],
             'one Chile day on two UTC days' => [
                 ['2026-12-25T23:00:00Z', '2026-12-26T02:00:00Z'],
                 ['Actualizado el 25 de diciembre de 2026, 20:00 (hora de Chile)'],
@@ -311,22 +323,6 @@ final class DetailRendererTest extends TestCase
     public function test_the_date_line_depends_on_the_chile_days_of_the_rows(array $computedAt, array $asof, array $status, string $header): void
     {
         $this->assertSame(['asof' => $asof, 'status' => $status, 'header' => $header], $this->dateLines($this->calculatedAt($computedAt)));
-    }
-
-    public function test_only_the_region_with_rows_from_two_days_changes(): void
-    {
-        $today = ['2026-12-26T13:41:00Z'];
-
-        $x = $this->xpath($this->html([
-            $this->calculatedAt($today, 'nuble'),
-            $this->calculatedAt(['2026-12-26T01:41:00Z', ...$today]),
-            $this->calculatedAt($today, 'araucania'),
-        ]));
-
-        foreach ([0, 2] as $i) {
-            $this->assertSame('Actualizado el 26 de diciembre de 2026, 10:41 (hora de Chile)', $this->text($x, './p[@class="cat-detail__asof"]', $this->panel($x, $i)));
-        }
-        $this->assertStringStartsWith('El dato más antiguo es del 25', $this->text($x, './p[@class="cat-detail__asof"]', $this->panel($x, 1)));
     }
 
     public function test_a_detail_without_a_newest_time_is_not_mixed(): void

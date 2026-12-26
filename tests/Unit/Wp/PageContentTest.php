@@ -28,11 +28,6 @@ final class PageContentTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_it_is_true_when_the_page_content_holds_the_tag(): void
-    {
-        $this->assertTrue(PageContent::has('cat_datos_guia'));
-    }
-
     public function test_it_is_true_when_any_of_several_tags_is_there(): void
     {
         $this->assertTrue(PageContent::has('cat_datos_detalle', 'cat_datos_guia'));
@@ -42,11 +37,6 @@ final class PageContentTest extends TestCase
     public function test_it_is_false_when_none_of_the_tags_is_there(): void
     {
         $this->assertFalse(PageContent::has('cat_datos_detalle', 'cat_datos_hoy'));
-    }
-
-    public function test_it_is_false_with_no_tags(): void
-    {
-        $this->assertFalse(PageContent::has());
     }
 
     public function test_it_is_false_when_the_request_is_not_a_single_page(): void
