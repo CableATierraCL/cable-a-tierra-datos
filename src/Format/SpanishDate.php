@@ -53,4 +53,10 @@ final class SpanishDate
     {
         return 'Datos desactualizados · Último dato: ' . self::long($d) . ' (hora de Chile)';
     }
+
+    /** The date line when other data shown with it is from a later day. */
+    public static function oldest(DateTimeImmutable $d): string
+    {
+        return 'El dato más antiguo es del ' . self::long($d) . ' (hora de Chile)';
+    }
 }

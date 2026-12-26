@@ -98,12 +98,13 @@ final class LocalTimeTest extends TestCase
         $this->assertStringEndsWith('14:05', SpanishDate::short(LocalTime::at(gmmktime(18, 5, 0, 7, 15, 2026))));
     }
 
-    /** The two date lines shared by the tables and today's sentence (RG-1). */
+    /** The date lines of the tables and of today's sentence (RG-1). */
     public function testSpanishDateLinesSayWhenTheDataIsFrom(): void
     {
         $d = LocalTime::at(LocalTime::parseUtc('2026-12-26T13:30:00Z') ?? 0);
 
         $this->assertSame('Actualizado el 26 de diciembre de 2026, 10:30 (hora de Chile)', SpanishDate::updated($d));
         $this->assertSame('Datos desactualizados · Último dato: 26 de diciembre de 2026, 10:30 (hora de Chile)', SpanishDate::outdated($d));
+        $this->assertSame('El dato más antiguo es del 26 de diciembre de 2026, 10:30 (hora de Chile)', SpanishDate::oldest($d));
     }
 }

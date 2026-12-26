@@ -97,7 +97,8 @@ final class DetailCssTest extends TestCase
 
     public function test_the_today_block_is_narrow_and_its_children_have_no_margins(): void
     {
-        $this->assertMatchesRegularExpression('/\.cat-detail--today\{gap:\.75rem;max-width:45rem\}/', $this->css);
+        // After the base rule: both weigh the same, so the later one wins.
+        $this->assertMatchesRegularExpression('/\.cat-detail\{.*\.cat-detail--today\{gap:\.75rem;max-width:45rem\}/s', $this->css);
         $this->assertMatchesRegularExpression('/\.cat-detail--today>\*[^{]*\{margin:0\}/', $this->css);
     }
 

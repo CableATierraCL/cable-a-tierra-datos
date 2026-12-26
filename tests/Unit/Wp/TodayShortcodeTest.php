@@ -9,6 +9,7 @@ use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 use CableATierra\Datos\Data\Repository;
 use CableATierra\Datos\Port\Clock;
+use CableATierra\Datos\Port\Logger;
 use CableATierra\Datos\Render\DetailRenderer;
 use CableATierra\Datos\Render\Templates;
 use CableATierra\Datos\Tests\Support\DetailHtml;
@@ -196,6 +197,21 @@ final class TodayShortcodeTest extends TestCase
         $this->assertSame(['today shortcode: stylesheet failed: RuntimeException: no assets today'], $this->logger->messages);
     }
 
+    public function test_a_throwing_logger_never_escapes(): void
+    {
+        $logger = new class implements Logger {
+            public function warning(string $message): void
+            {
+                throw new \RuntimeException('log');
+            }
+        };
+        $this->storeAll();
+
+        $html = (new TodayShortcode($this->repository, $this->clock, $logger, Assets::detail(), new Templates(__DIR__)))->render();
+
+        $this->assertSame(self::UNAVAILABLE, $html);
+    }
+
     /** PR-5: a failing read must not leave the page without a lifetime. */
     public function test_the_lifetime_is_sent_before_any_data_is_read(): void
     {
@@ -227,10 +243,20 @@ final class TodayShortcodeTest extends TestCase
         Plugin::boot();
     }
 
-    public function test_register_today_shortcode_binds_the_tag(): void
+    /** RG-3 needs the plugin itself to share the repository; RG-5, the detail stylesheet. */
+    public function test_the_plugin_wires_it_to_the_repository_of_the_tables_and_to_the_detail_stylesheet(): void
     {
-        Functions\expect('add_shortcode')->once()->with('cat_datos_hoy', \Mockery::type('callable'));
+        $shortcodes = [];
+        Functions\when('add_shortcode')->alias(static function (string $tag, array $callback) use (&$shortcodes): void {
+            $shortcodes[$tag] = $callback[0];
+        });
+        $property = static fn (object $o, string $name): mixed => (new \ReflectionProperty($o, $name))->getValue($o);
 
         Plugin::registerTodayShortcode();
+        Plugin::registerDetailShortcode();
+
+        $today = $shortcodes['cat_datos_hoy'];
+        $this->assertSame($property($shortcodes['cat_datos_detalle'], 'repository'), $property($today, 'repository'));
+        $this->assertSame(Assets::DETAIL_HANDLE, $property($property($today, 'assets'), 'handle'));
     }
 }

@@ -41,6 +41,17 @@ final class TodayTest extends TestCase
         );
     }
 
+    /**
+     * @param array<string, mixed> ...$rows
+     * @return ?array{headline: string, updated: ?string, outdated: ?string}
+     */
+    private function viewOfOneRegion(array ...$rows): ?array
+    {
+        $now = self::at('2026-12-26T15:00:00Z');
+
+        return Today::view([(new RegionSummarizer())->summarize('biobio', self::risk($rows), DatasetResult::none(), $now)], $now);
+    }
+
     public function testFreshDataIsDatedByTheOldestRegion(): void
     {
         $view = $this->view('2026-12-26T13:41:00Z', '2026-12-26T13:30:00Z', '2026-12-26T13:48:00Z');
@@ -54,7 +65,7 @@ final class TodayTest extends TestCase
 
     public function testDataExactlyOneDayOldIsStillUpdated(): void
     {
-        $view = $this->view('2026-12-26T13:30:00Z', '2026-12-25T15:00:00Z', '2026-12-26T13:30:00Z');
+        $view = $this->view('2026-12-25T15:00:00Z', '2026-12-25T15:00:00Z', '2026-12-25T15:00:00Z');
 
         $this->assertSame('Actualizado el 25 de diciembre de 2026, 12:00 (hora de Chile)', $view['updated'] ?? null);
         $this->assertNull($view['outdated']);
@@ -62,7 +73,7 @@ final class TodayTest extends TestCase
 
     public function testDataOneSecondOverADayOldIsOutdatedAndNamesTheRegion(): void
     {
-        $view = $this->view('2026-12-26T13:30:00Z', '2026-12-25T14:59:59Z', '2026-12-26T13:30:00Z');
+        $view = $this->view('2026-12-25T15:00:00Z', '2026-12-25T14:59:59Z', '2026-12-25T15:00:00Z');
 
         $this->assertSame('Datos desactualizados · Último dato: 25 de diciembre de 2026, 11:59 (hora de Chile)', $view['outdated'] ?? null);
         $this->assertNull($view['updated']);
@@ -78,11 +89,42 @@ final class TodayTest extends TestCase
             $this->summary('araucania', '2026-12-26T13:30:00Z'),
         ], self::at('2026-12-26T15:00:00Z'));
 
-        $this->assertSame('Datos desactualizados · Último dato: 24 de diciembre de 2026, 10:30 (hora de Chile)', $view['outdated'] ?? null);
+        $this->assertSame('El dato más antiguo es del 24 de diciembre de 2026, 10:30 (hora de Chile)', $view['outdated'] ?? null);
         $this->assertStringContainsString('detectado el 24 dic', $view['headline']);
         $this->assertStringContainsString('en las 48 h previas al 24 dic', $view['headline']);
         $this->assertStringNotContainsString('hoy', $view['headline']);
         $this->assertStringNotContainsString('en las últimas 48 h', $view['headline']);
+    }
+
+    /** NoFires calculates one comuna at a time, so every morning part of the data is still last night's. */
+    public function testTheDateLineNeverContradictsHoyWhileARegionIsHalfCalculated(): void
+    {
+        $view = $this->viewOfOneRegion(
+            self::row('1', 'CRITICO', 1, 'FIRMS_TODAY', '2026-12-26T13:41:00Z', 'Alfa'),
+            self::row('2', computedAt: '2026-12-26T01:45:00Z'),
+        );
+
+        $this->assertStringContainsString('detectado hoy', $view['headline'] ?? '');
+        $this->assertSame('El dato más antiguo es del 25 de diciembre de 2026, 22:45 (hora de Chile)', $view['updated']);
+        $this->assertNull($view['outdated']);
+    }
+
+    public function testOneOldComunaIsNotCalledTheLastData(): void
+    {
+        $view = $this->viewOfOneRegion(
+            self::row('1', computedAt: '2026-12-22T13:40:00Z'),
+            self::row('2', computedAt: '2026-12-26T13:41:00Z'),
+        );
+
+        $this->assertSame('El dato más antiguo es del 22 de diciembre de 2026, 10:40 (hora de Chile)', $view['outdated'] ?? null);
+        $this->assertStringContainsString('Datos desactualizados de Biobío.', $view['headline']);
+    }
+
+    public function testRegionsFromDifferentDaysAreDatedByTheOldest(): void
+    {
+        $view = $this->view('2026-12-26T13:41:00Z', '2026-12-26T01:45:00Z', '2026-12-26T01:50:00Z');
+
+        $this->assertSame('El dato más antiguo es del 25 de diciembre de 2026, 22:45 (hora de Chile)', $view['updated'] ?? null);
     }
 
     public function testAMissingRegionIsNamedAndTheDateComesFromTheOthers(): void

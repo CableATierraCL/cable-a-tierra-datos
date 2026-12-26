@@ -20,6 +20,7 @@ final readonly class RegionSummary
      * @param list<array{comunaId: string, nombre: string, driverKey: ?string, computedAt: string}> $criticalComunas
      * @param array{available: bool, year: ?int, totalHa: ?float, comunasWithData: int, comunasTotal: int, citation: ?string} $burned
      * @param array{risk: string, burned: string} $sources
+     * @param ?int $newestTs the region's latest calculation; `freshnessTs` is its oldest. Not part of the v1 shape.
      */
     public function __construct(
         public string $region,
@@ -35,6 +36,7 @@ final readonly class RegionSummary
         public ?int $freshnessTs,
         public ?int $ageSeconds,
         public array $sources,
+        public ?int $newestTs = null,
     ) {
     }
 
