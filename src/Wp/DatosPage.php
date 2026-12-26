@@ -5,26 +5,39 @@ declare(strict_types=1);
 namespace CableATierra\Datos\Wp;
 
 /**
- * Detects the public /datos/ page. It counts only when it is published and holds
- * [cat_datos_detalle] (attributes allowed), so the band never links to an empty or missing page.
- * One lookup per instance; the plugin shares a single instance per request.
+ * Detects the public page with the tables: the NoFires page (datos/nofires) or, without it,
+ * /datos/. A page counts only when it is published, has no password and its own content holds
+ * [cat_datos_detalle] (attributes allowed), so nothing ever points to an empty or missing page.
+ * The answer is the same for every visitor. One lookup per path and instance; the plugin shares
+ * a single instance per request.
  */
 final class DatosPage
 {
     public const PATH = 'datos';
+    public const CHILD_PATH = 'datos/nofires';
 
-    private ?string $url = null;
+    /** @var array<string, string> Answer per path; '' is an answer too. */
+    private array $urls = [];
 
-    /** Permalink of the detail page, or '' when the gate is closed. */
-    public function url(): string
+    /** Permalink of the NoFires page, or '' when it does not qualify. */
+    public function childUrl(): string
     {
-        return $this->url ??= $this->lookup();
+        return $this->urls[self::CHILD_PATH] ??= $this->lookup(self::CHILD_PATH);
     }
 
-    private function lookup(): string
+    /** Permalink of the page with the tables, or '' when the gate is closed. */
+    public function url(): string
     {
-        $page = get_page_by_path(self::PATH, 'OBJECT', 'page');
-        if (!is_object($page)) {
+        $child = $this->childUrl();
+
+        return $child !== '' ? $child : ($this->urls[self::PATH] ??= $this->lookup(self::PATH));
+    }
+
+    private function lookup(string $path): string
+    {
+        $page = get_page_by_path($path, 'OBJECT', 'page');
+        // The lookup can also return an attachment.
+        if (!is_object($page) || ($page->post_type ?? '') !== 'page') {
             return '';
         }
         if (($page->post_status ?? '') !== 'publish' || ($page->post_password ?? '') !== '' || !has_shortcode((string) ($page->post_content ?? ''), DetailShortcode::TAG)) {

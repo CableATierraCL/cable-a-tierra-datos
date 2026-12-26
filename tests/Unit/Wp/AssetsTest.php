@@ -66,18 +66,10 @@ final class AssetsTest extends TestCase
         (new Assets())->enqueue();
     }
 
-    public function test_on_the_front_page_the_hook_enqueues_the_stylesheet(): void
+    /** "Home without the band": only the shortcode, when it renders, loads the band stylesheet. */
+    public function test_the_hook_only_registers_the_stylesheet_even_on_the_front_page(): void
     {
         Functions\when('is_front_page')->justReturn(true);
-        Functions\expect('wp_register_style')->once();
-        Functions\expect('wp_enqueue_style')->once()->with('cat-datos-band');
-
-        (new Assets())->onEnqueueScripts();
-    }
-
-    public function test_elsewhere_the_hook_only_registers_the_stylesheet(): void
-    {
-        Functions\when('is_front_page')->justReturn(false);
         Functions\expect('wp_register_style')->once();
         Functions\expect('wp_enqueue_style')->never();
 
@@ -86,10 +78,9 @@ final class AssetsTest extends TestCase
 
     public function test_the_hook_never_throws_into_wordpress(): void
     {
-        Functions\when('is_front_page')->alias(static function (): bool {
+        Functions\when('wp_register_style')->alias(static function (): void {
             throw new \RuntimeException('boom');
         });
-        Functions\expect('wp_register_style')->zeroOrMoreTimes();
 
         (new Assets())->onEnqueueScripts();
 

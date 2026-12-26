@@ -17,7 +17,7 @@ final class Plugin
 {
     private static ?Repository $repository = null;
 
-    /** Shared so the page lookup happens once per request. */
+    /** Shared so each page path is looked up once per request. */
     private static ?DatosPage $datosPage = null;
 
     /** Hooks only; no I/O happens until a hook fires. */
@@ -33,6 +33,8 @@ final class Plugin
         add_action('init', [self::class, 'registerTodayShortcode']);
         add_action('init', [self::class, 'registerGuideShortcode']);
         add_action('init', [self::class, 'ensureSchedule']);
+        // Before core's redirect_canonical (10), so /datos without the slash takes one hop, not two.
+        add_action('template_redirect', [self::class, 'redirectDatos'], 5);
         add_action('wp_enqueue_scripts', static function (): void {
             (new Assets())->onEnqueueScripts();
             Assets::detail()->onEnqueueScripts();
@@ -67,18 +69,27 @@ final class Plugin
         (new Shortcode(self::repository(), new SystemClock(), self::bandRenderer(), self::logger(), new Assets()))->register();
     }
 
-    /** @internal Test hook: forgets the memoized /datos/ lookup. */
+    /** @internal Test hook: forgets the memoized page lookups. */
     public static function resetDatosPage(): void
     {
         self::$datosPage = null;
     }
 
-    /** The band renderer, with the /datos/ page gate behind its explore CTA and region links. */
+    /** The band renderer, with the gate of the page with the tables behind its explore CTA and region links. */
     public static function bandRenderer(): BandRenderer
     {
-        self::$datosPage ??= new DatosPage();
+        return new BandRenderer('', [self::datosPage(), 'url'], self::logger());
+    }
 
-        return new BandRenderer('', [self::$datosPage, 'url'], self::logger());
+    /** `template_redirect` callback. */
+    public static function redirectDatos(): void
+    {
+        (new DatosRedirect(self::datosPage()))->maybeRedirect();
+    }
+
+    private static function datosPage(): DatosPage
+    {
+        return self::$datosPage ??= new DatosPage();
     }
 
     /** `init` callback. */

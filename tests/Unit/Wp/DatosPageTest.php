@@ -31,11 +31,12 @@ final class DatosPageTest extends TestCase
 
     private function page(string $status, string $content): object
     {
-        return (object) ['ID' => 1734, 'post_status' => $status, 'post_content' => $content];
+        return (object) ['ID' => 1734, 'post_type' => 'page', 'post_status' => $status, 'post_content' => $content];
     }
 
     public function test_absent_page_gives_empty_string(): void
     {
+        Functions\expect('get_page_by_path')->once()->with('datos/nofires', 'OBJECT', 'page')->andReturn(null);
         Functions\expect('get_page_by_path')->once()->with('datos', 'OBJECT', 'page')->andReturn(null);
 
         $this->assertSame('', (new DatosPage())->url());
@@ -85,7 +86,8 @@ final class DatosPageTest extends TestCase
 
     public function test_the_lookup_runs_once_per_instance_even_when_the_answer_is_empty(): void
     {
-        Functions\expect('get_page_by_path')->once()->andReturn(null);
+        Functions\expect('get_page_by_path')->once()->with('datos/nofires', 'OBJECT', 'page')->andReturn(null);
+        Functions\expect('get_page_by_path')->once()->with('datos', 'OBJECT', 'page')->andReturn(null);
         $page = new DatosPage();
 
         $this->assertSame('', $page->url());
@@ -94,7 +96,7 @@ final class DatosPageTest extends TestCase
 
     public function test_a_password_protected_page_does_not_open_the_gate(): void
     {
-        Functions\when('get_page_by_path')->justReturn((object) ['ID' => 1734, 'post_status' => 'publish', 'post_password' => 'secret', 'post_content' => '[cat_datos_detalle]']);
+        Functions\when('get_page_by_path')->justReturn((object) ['ID' => 1734, 'post_type' => 'page', 'post_status' => 'publish', 'post_password' => 'secret', 'post_content' => '[cat_datos_detalle]']);
 
         $this->assertSame('', (new DatosPage())->url());
     }
@@ -105,5 +107,42 @@ final class DatosPageTest extends TestCase
         Functions\when('get_permalink')->justReturn(false);
 
         $this->assertSame('', (new DatosPage())->url());
+    }
+
+    public function test_a_qualifying_nofires_page_wins_and_datos_is_never_looked_up(): void
+    {
+        Functions\expect('get_page_by_path')->once()->with('datos/nofires', 'OBJECT', 'page')->andReturn($this->page('publish', '[cat_datos_detalle]'));
+        Functions\expect('get_page_by_path')->with('datos', 'OBJECT', 'page')->never();
+        Functions\when('get_permalink')->justReturn('https://site.test/datos/nofires/');
+        $page = new DatosPage();
+
+        $this->assertSame('https://site.test/datos/nofires/', $page->childUrl());
+        $this->assertSame('https://site.test/datos/nofires/', $page->url());
+    }
+
+    /** @return array<string, array{?array<string, string>}> Changes to a qualifying NoFires page; null = no page. */
+    public static function childrenThatDoNotQualify(): array
+    {
+        return [
+            'missing' => [null],
+            'draft' => [['post_status' => 'draft']],
+            'password protected' => [['post_password' => 'secret']],
+            'methodology only' => [['post_content' => '[cat_datos_metodologia]']],
+            'attachment' => [['post_type' => 'attachment']],
+        ];
+    }
+
+    /** PR-1 "Child does not qualify": /datos/ keeps the gate it had. */
+    #[DataProvider('childrenThatDoNotQualify')]
+    public function test_a_nofires_page_that_does_not_qualify_leaves_datos_in_charge(?array $changes): void
+    {
+        $datos = $this->page('publish', '[cat_datos_detalle]');
+        $child = $changes === null ? null : (object) ($changes + ['ID' => 2000] + (array) $datos);
+        Functions\when('get_page_by_path')->alias(static fn (string $path): ?object => $path === 'datos/nofires' ? $child : $datos);
+        Functions\when('get_permalink')->alias(static fn (int $id): string => $id === 2000 ? 'https://site.test/datos/nofires/' : 'https://site.test/datos/');
+        $page = new DatosPage();
+
+        $this->assertSame('', $page->childUrl());
+        $this->assertSame('https://site.test/datos/', $page->url());
     }
 }

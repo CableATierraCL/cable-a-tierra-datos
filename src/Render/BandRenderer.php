@@ -43,8 +43,8 @@ final class BandRenderer
     private \Closure $detectExplore;
 
     /**
-     * @param (callable(): string)|null $detectExplore Lazily gives the /datos/ page URL ('' when the page is
-     *        not ready). Called at most once per render; the WP layer injects the real detector.
+     * @param (callable(): string)|null $detectExplore Lazily gives the URL of the page with the tables ('' when
+     *        no page is ready). Called at most once per render; the WP layer injects the real detector.
      */
     public function __construct(string $templates = '', ?callable $detectExplore = null, private readonly Logger $logger = new NullLogger())
     {
@@ -125,7 +125,7 @@ final class BandRenderer
     }
 
     /**
-     * The CTA target and base for the card links: the detected /datos/ page, overridable through the filter.
+     * The CTA target and base for the card links: the detected page with the tables, overridable through the filter.
      * Detection runs here, once per render, and any failure just closes the gate.
      */
     private function exploreUrl(): string
