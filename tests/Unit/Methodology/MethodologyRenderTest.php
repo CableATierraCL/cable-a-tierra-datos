@@ -83,6 +83,55 @@ final class MethodologyRenderTest extends TestCase
         $this->assertStringContainsString('gana la primera', $html);
     }
 
+    /** "Definitions before rules": the reader meets both measures before the rules that use them. */
+    public function test_the_index_and_the_score_are_explained_before_the_level_rules(): void
+    {
+        $x = $this->xpath($this->html());
+
+        $blocks = [];
+        foreach ($x->query('//section[@id="metodologia"]/*[position() > 1 and position() < 8]') as $node) {
+            $blocks[] = $node->nodeName . ' ' . rtrim(mb_substr(trim($node->textContent), 0, 28));
+        }
+        $this->assertSame([
+            'p NoFires calcula el nivel de',
+            'p El índice meteorológico de i',
+            'p El puntaje de riesgo va de 0',
+            'ol Crítico. Se cumple al menos',
+            'p El nivel de alerta no depend',
+            'h3 Qué significa la causa',
+        ], $blocks);
+    }
+
+    /** Its three facts: what the index measures, that it is simplified, that it only sees one day. */
+    public function test_the_index_explanation_states_what_it_measures_and_how_far_it_can_be_trusted(): void
+    {
+        $text = $this->text($this->xpath($this->html()), '//section[@id="metodologia"]/p[2]');
+
+        $this->assertStringContainsString('mide qué tan favorable es el tiempo actual para que un fuego se inicie y se propague', $text);
+        $this->assertStringContainsString('NoFires usa una aproximación simplificada', $text);
+        $this->assertStringContainsString('usa solo el tiempo del día', $text);
+        $this->assertStringContainsString('no considera la lluvia de los días anteriores', $text);
+        $this->assertStringContainsString('puede cambiar mucho de un día a otro', $text);
+    }
+
+    public function test_the_headings_stay_as_they_were(): void
+    {
+        $x = $this->xpath($this->html());
+
+        $headings = [];
+        foreach ($x->query('//*[self::h2 or self::h3 or self::h4]') as $heading) {
+            $headings[] = $heading->nodeName . ' ' . trim($heading->textContent);
+        }
+        $this->assertSame([
+            'h2 Cómo se calcula',
+            'h3 Qué significa la causa',
+            'h3 De dónde salen los datos',
+            'h3 Cuándo se actualizan',
+            'h3 Límites que conviene conocer',
+        ], $headings);
+        $this->assertSame(1, $x->query('//dl')->length);
+    }
+
     public function test_the_glossary_lists_the_five_drivers_and_says_cause_is_for_critico_and_alto(): void
     {
         $x = $this->xpath($this->html());
@@ -126,6 +175,14 @@ final class MethodologyRenderTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;', $html);
         $this->assertStringNotContainsString('<script', $html);
         $this->assertStringNotContainsString('<b>', $html);
+    }
+
+    public function test_the_index_explanation_is_entity_escaped(): void
+    {
+        $view = Facts::view();
+        $view['fwiNote'] = '<b>x</b>';
+
+        $this->assertStringContainsString('<p>&lt;b&gt;x&lt;/b&gt;</p>', $this->html($view));
     }
 
     public function test_it_reads_nothing_and_needs_no_wordpress_data_functions(): void

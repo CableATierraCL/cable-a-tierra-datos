@@ -221,6 +221,20 @@ final class FactsTest extends TestCase
         $this->assertStringContainsString('Si los datos tienen más de 24 horas, la página avisa que están desactualizados. Si tienen más de 48 horas, los focos se muestran como «48 h previas al» día del último dato.', $text);
     }
 
+    /** The new paragraph says what is already published in the same words, so the two cannot drift. */
+    public function test_the_index_explanation_repeats_the_published_phrases_word_for_word(): void
+    {
+        $view = Facts::view();
+
+        foreach ([
+            'mide qué tan favorable es el tiempo actual para que un fuego se inicie y se propague' => $view['sources'][1],
+            'una aproximación simplificada, no el cálculo oficial del sistema canadiense' => $view['limitations'][1],
+        ] as $phrase => $published) {
+            $this->assertStringContainsString($phrase, $published);
+            $this->assertStringContainsString($phrase, $view['fwiNote']);
+        }
+    }
+
     public function test_the_hotspot_window_is_pinned_and_used_everywhere(): void
     {
         $text = (string) json_encode(Facts::view(), JSON_UNESCAPED_UNICODE);
