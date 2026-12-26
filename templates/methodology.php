@@ -12,6 +12,8 @@ defined('ABSPATH') || exit;
 <section class="cat-detail cat-detail--method alignwide" id="<?php echo esc_attr($id); ?>" aria-labelledby="<?php echo esc_attr($titleId); ?>">
 <h2 class="cat-detail__title" id="<?php echo esc_attr($titleId); ?>"><?php echo esc_html((string) $view['title']); ?></h2>
 <p><?php echo esc_html((string) $view['intro']); ?></p>
+<p><?php echo esc_html((string) $view['fwiNote']); ?></p>
+<p><?php echo esc_html((string) $view['scoreNote']); ?></p>
 <ol class="cat-detail__levels">
 <?php foreach ($view['levels'] as $level) : ?>
 <li><strong><?php echo esc_html((string) $level['name']); ?></strong>. <?php echo esc_html((string) $level['lead']); ?>
@@ -25,7 +27,6 @@ defined('ABSPATH') || exit;
 </li>
 <?php endforeach; ?>
 </ol>
-<p><?php echo esc_html((string) $view['scoreNote']); ?></p>
 <p><?php echo esc_html((string) $view['levelNote']); ?></p>
 <h3 class="cat-detail__sub"><?php echo esc_html((string) $view['driversTitle']); ?></h3>
 <dl class="cat-detail__terms">

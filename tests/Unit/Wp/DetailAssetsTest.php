@@ -95,6 +95,21 @@ final class DetailAssetsTest extends TestCase
         (new TabsScript())->onEnqueueScripts();
     }
 
+    /** RG-5 "Guide alone". */
+    public function test_a_page_with_only_the_guide_shortcode_gets_the_stylesheet_and_no_tabs_script(): void
+    {
+        Functions\when('is_singular')->justReturn(true);
+        Functions\when('get_queried_object_id')->justReturn(1);
+        Functions\when('get_post_field')->justReturn('Intro [cat_datos_guia]');
+        Functions\expect('wp_register_style')->once();
+        Functions\expect('wp_enqueue_style')->once()->with('cat-datos-detail');
+        Functions\expect('wp_register_script')->zeroOrMoreTimes();
+        Functions\expect('wp_enqueue_script')->never();
+
+        Assets::detail()->onEnqueueScripts();
+        (new TabsScript())->onEnqueueScripts();
+    }
+
     public function test_a_non_singular_request_never_enqueues_it_not_even_the_front_page(): void
     {
         Functions\when('is_singular')->justReturn(false);
