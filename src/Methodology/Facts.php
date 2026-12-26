@@ -43,7 +43,7 @@ final class Facts
      * Date (Y-m-d) on which the Copernicus limitation was last confirmed with NoFires. FactsTest fails
      * six months after it, so a maintainer re-verifies with NoFires and bumps it.
      */
-    public const LIMITATIONS_CHECKED_ON = '2026-10-26';
+    public const LIMITATIONS_CHECKED_ON = '2026-12-26';
 
     private const T = self::THRESHOLDS;
 
@@ -107,7 +107,7 @@ final class Facts
             'limitations' => [
                 self::RISK_INDEX,
                 'El FWI que usa NoFires es ' . self::FWI_APPROXIMATION . '.',
-                sprintf('Al %s, NoFires no cuenta con los índices de vegetación y humedad que se obtienen desde satélite (Copernicus), así que calcula solo con el tiempo, los focos de calor y los reportes ciudadanos.', $checked),
+                sprintf('Al %s, NoFires no cuenta con los índices de vegetación y humedad que se obtienen desde satélite (Copernicus), así que calcula las condiciones actuales solo con el tiempo, los focos de calor y los reportes ciudadanos.', $checked),
                 'NoFires informa la hora de cálculo sin zona horaria. Asumimos que es UTC (es una inferencia, no un dato confirmado) y la mostramos en hora de Chile.',
                 sprintf('Los focos corresponden a una ventana móvil de %d horas hasta el momento del cálculo. Son detecciones de calor desde satélite, no una cuenta de incendios: %s.', $window, self::SEVERAL_FOCI),
                 'La superficie quemada es área afectada por fuego en el año indicado, ' . self::ANY_COVER . '. En algunas comunas puede faltar y entonces se muestra «Sin dato».',

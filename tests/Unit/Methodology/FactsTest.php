@@ -189,10 +189,10 @@ final class FactsTest extends TestCase
 
     public function test_the_copernicus_limitation_is_plain_and_dated(): void
     {
-        $this->assertSame('2026-10-26', Facts::LIMITATIONS_CHECKED_ON);
+        $this->assertSame('2026-12-26', Facts::LIMITATIONS_CHECKED_ON);
         $text = implode("\n", Facts::view()['limitations']);
 
-        $this->assertStringContainsString('Al 26 de octubre de 2026, NoFires no cuenta con los índices de vegetación y humedad que se obtienen desde satélite (Copernicus), así que calcula solo con el tiempo, los focos de calor y los reportes ciudadanos.', $text);
+        $this->assertStringContainsString('Al 26 de diciembre de 2026, NoFires no cuenta con los índices de vegetación y humedad que se obtienen desde satélite (Copernicus), así que calcula las condiciones actuales solo con el tiempo, los focos de calor y los reportes ciudadanos.', $text);
         $this->assertStringNotContainsString('STANDARD', $text);
         $this->assertStringNotContainsString('NDVI', $text);
     }
