@@ -20,6 +20,8 @@ use CableATierra\Datos\Tests\Support\FakeScheduler;
 use CableATierra\Datos\Tests\Support\SummaryFixtures;
 use CableATierra\Datos\Wp\Plugin;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class PluginTest extends TestCase
@@ -226,6 +228,42 @@ final class PluginTest extends TestCase
         Plugin::bandRenderer()->unavailable();
 
         $this->assertSame(['datos/nofires', 'datos', 'datos/nofires', 'datos'], $this->lookups);
+    }
+
+    public function test_boot_hooks_the_redirect_before_the_canonical_redirect(): void
+    {
+        Actions\expectAdded('template_redirect')->once()->with([Plugin::class, 'redirectDatos'], 5);
+
+        Plugin::boot();
+    }
+
+    /** In its own process: were the real exit ever reached, PHPUnit would report it instead of dying green. */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_the_redirect_and_the_band_share_one_lookup_per_path(): void
+    {
+        $this->fakePages(child: true);
+        foreach (['is_preview', 'is_feed', 'is_embed', 'is_trackback'] as $conditional) {
+            Functions\when($conditional)->justReturn(false);
+        }
+        Functions\when('is_page')->justReturn(true);
+        Functions\when('get_queried_object')->justReturn((object) ['post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'datos', 'post_parent' => 0]);
+        Functions\when('wp_unslash')->returnArg();
+        Functions\when('nocache_headers')->justReturn(null);
+        // false keeps the real exit, which would end PHPUnit, from running.
+        Functions\expect('wp_redirect')->once()->with(self::CHILD_URL, 302, 'Cable a Tierra Datos')->andReturn(false);
+        [$server, $query] = [$_SERVER, $_GET];
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_GET = [];
+
+        try {
+            Plugin::redirectDatos();
+            Plugin::bandRenderer()->unavailable();
+        } finally {
+            [$_SERVER, $_GET] = [$server, $query];
+        }
+
+        $this->assertSame(['datos/nofires'], $this->lookups);
     }
 
     public function test_lifecycle_hooks_use_the_given_plugin_file(): void

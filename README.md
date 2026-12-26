@@ -28,6 +28,7 @@ WordPress plugin that shows NoFires fire-risk data for Nuble, Biobio and La Arau
 | Shortcode | `[cat_datos_metodologia]` renders the static methodology text. It reads no data and enqueues only the stylesheet. |
 | Shortcode | `[cat_datos_hoy]` renders one sentence about today's fire risk in the three regions, with its date. It reads only the risk data and enqueues only the stylesheet. If there is no data it says "Datos no disponibles por el momento". |
 | Shortcode | `[cat_datos_guia]` renders a short guide to reading the comuna tables: what each word in them means. It reads no data and enqueues only the stylesheet. |
+| Redirect | While the NoFires page (path `datos/nofires`) passes the [explore gate](#filters), a GET or HEAD request for the published `/datos/` page answers a temporary 302 to it, which is never cached. The query string is kept, except the arguments WordPress uses to pick a page (`page_id`, `p`, `page`, `pagename`, `name`). Previews, feeds, embeds, searches and POST requests are left alone. Setting the NoFires page to draft brings `/datos/` back on the next request. |
 | Stylesheet | `assets/css/band.css`, versioned by file modification time. Enqueued only where the band shortcode renders. `assets/css/detail.css` serves the other four shortcodes. |
 | PHP API v1 | `cat_datos_api_version()`, `cat_datos_get_region_summary( $region )`, `cat_datos_get_comunas( $region )`. Region ids: `nuble`, `biobio`, `araucania`. |
 | Cron | `cat_datos_refresh`, every 15 minutes (custom schedule `cat_datos_15min`). |
