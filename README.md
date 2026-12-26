@@ -2,7 +2,7 @@
 
 WordPress plugin that shows NoFires fire-risk data for Nuble, Biobio and La Araucania on the cableatierrachile.com home page. It fetches and caches the data, summarizes it per region, and renders the whole "El territorio, medido." band through one shortcode. It also exposes a small PHP API for the theme.
 
-**Status:** version 0.8.0. Version 0.7.0 runs in production with the comuna tables and the methodology. Today's sentence, the reading guide and the link to it are not verified there yet, so the plugin stays on 0.x.
+**Status:** version 0.9.0. Version 0.7.0 runs in production with the comuna tables and the methodology. Today's sentence, the reading guide, the link to it and the redirect of `/datos/` are not verified there yet, so the plugin stays on 0.x.
 
 ## Quick path
 
