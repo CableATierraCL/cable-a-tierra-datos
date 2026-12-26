@@ -27,7 +27,7 @@ final class Assets
     ) {
     }
 
-    /** The detail stylesheet (tables, methodology, today's sentence, reading guide),enqueued up front on a singular page whose content has one of them. */
+    /** The detail stylesheet (tables, methodology, today's sentence, reading guide), enqueued up front on a singular page whose content has one of them. */
     public static function detail(string $dir = CAT_DATOS_DIR): self
     {
         return new self($dir, self::DETAIL_HANDLE, self::DETAIL_PATH, static function (): bool {

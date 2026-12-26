@@ -13,9 +13,10 @@ use CableATierra\Datos\Summary\RegionSummarizer;
 use CableATierra\Datos\Wp\Cron;
 
 /**
- * Everything the methodology section says, in one pure place: the NoFires alert rules (pinned by
- * FactsTest, a deliberate-edit drift guard), the driver glossary (labels come from DriverCopy), the
- * sources, the refresh cadence (derived from the cache and cron constants) and the limitations.
+ * Everything the methodology section and the reading guide say, in one pure place: the NoFires alert
+ * rules (pinned by FactsTest, a deliberate-edit drift guard), the driver glossary (labels come from
+ * DriverCopy), the sources, the refresh cadence (derived from the cache and cron constants), the
+ * limitations and the words a reader finds in the tables.
  * It reads no repository, cache or network. Copy is plain Spanish for a general audience: numbers
  * inside sentences, never symbols; the template only escapes and lays it out.
  */

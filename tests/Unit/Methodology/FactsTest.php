@@ -260,9 +260,10 @@ final class FactsTest extends TestCase
                 'no probabilidad de incendio',
             ],
             'Causa' => ['por qué la comuna tiene ese nivel', 'Crítico y Alto', '«—»'],
-            'Foco de calor' => ['satélite', 'calor', 'No es un incendio confirmado', 'varios focos', 'las ' . Facts::FIRMS_WINDOW_HOURS . ' horas'],
+            'Foco de calor' => ['Un punto donde un satélite detectó calor.', 'No es un incendio confirmado', 'varios focos', 'las ' . Facts::FIRMS_WINDOW_HOURS . ' horas anteriores al cálculo'],
             'Superficie quemada' => ['afectadas por fuego', 'año calendario', 'no es deforestación'],
-            'Sin dato' => ['Falta la cifra de superficie quemada de esa comuna', 'No significa cero'],
+            // Burned area only: a missing hotspot count prints «—».
+            'Sin dato' => ['Falta la cifra de superficie quemada de esa comuna. No significa cero.'],
         ] as $term => $facts) {
             foreach ($facts as $fact) {
                 $this->assertStringContainsString($fact, $texts[$term], $term);
