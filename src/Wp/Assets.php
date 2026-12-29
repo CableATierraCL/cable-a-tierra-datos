@@ -15,8 +15,10 @@ final class Assets
 {
     public const HANDLE = 'cat-datos-band';
     public const DETAIL_HANDLE = 'cat-datos-detail';
+    public const PROJECTS_HANDLE = 'cat-datos-projects';
     private const PATH = 'assets/css/band.css';
     private const DETAIL_PATH = 'assets/css/detail.css';
+    private const PROJECTS_PATH = 'assets/css/projects.css';
 
     /** @param ?\Closure $upFront Whether to enqueue on this request before anything renders; never when null. */
     public function __construct(
@@ -36,6 +38,12 @@ final class Assets
             TodayShortcode::TAG,
             GuideShortcode::TAG,
         ));
+    }
+
+    /** The stylesheet of the project tabs, which enqueue it themselves when they render. */
+    public static function projects(string $dir = CAT_DATOS_DIR): self
+    {
+        return new self($dir, self::PROJECTS_HANDLE, self::PROJECTS_PATH);
     }
 
     public function register(): void

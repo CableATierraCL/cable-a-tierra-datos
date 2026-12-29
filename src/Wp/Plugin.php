@@ -35,6 +35,7 @@ final class Plugin
         add_action('init', [self::class, 'ensureSchedule']);
         // Before core's redirect_canonical (10), so /datos without the slash takes one hop, not two.
         add_action('template_redirect', [self::class, 'redirectDatos'], 5);
+        add_filter('render_block_core/template-part', [self::class, 'projectTabs'], 10, 2);
         add_action('wp_enqueue_scripts', static function (): void {
             (new Assets())->onEnqueueScripts();
             Assets::detail()->onEnqueueScripts();
@@ -85,6 +86,12 @@ final class Plugin
     public static function redirectDatos(): void
     {
         (new DatosRedirect(self::datosPage()))->maybeRedirect();
+    }
+
+    /** `render_block_core/template-part` callback. */
+    public static function projectTabs(mixed $html, mixed $block): mixed
+    {
+        return (new ProjectTabs(self::datosPage(), Assets::projects(), self::logger()))->afterHeader($html, $block);
     }
 
     private static function datosPage(): DatosPage

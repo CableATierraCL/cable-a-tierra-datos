@@ -228,20 +228,10 @@ final class BandRenderer
         ];
     }
 
-    /**
-     * Filtered URL, or '' when it is not an http(s) URL or a site-relative path (templates then hide the link).
-     * esc_url_raw() with an http/https allow-list strips other schemes ("javascript:x" becomes "x") and keeps
-     * paths that start with "/", so the result is re-checked instead of trusted.
-     */
+    /** Filtered URL, or '' when it is not usable (templates then hide the link). */
     private function url(string $filter, string $default): string
     {
-        $value = apply_filters($filter, $default);
-        if (!is_string($value) || trim($value) === '') {
-            return '';
-        }
-        $clean = esc_url_raw(trim($value), ['http', 'https']);
-
-        return preg_match('#^(?:https?://\S|/(?!/))#i', $clean) === 1 ? $clean : '';
+        return SafeUrl::from(apply_filters($filter, $default));
     }
 
 }

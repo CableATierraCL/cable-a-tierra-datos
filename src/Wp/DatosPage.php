@@ -19,6 +19,9 @@ final class DatosPage
     /** @var array<string, string> Answer per path; '' is an answer too. */
     private array $urls = [];
 
+    /** Content of the last page that qualified: the one that url() names. */
+    private string $content = '';
+
     /** Permalink of the NoFires page, or '' when it does not qualify. */
     public function childUrl(): string
     {
@@ -33,6 +36,17 @@ final class DatosPage
         return $child !== '' ? $child : ($this->urls[self::PATH] ??= $this->lookup(self::PATH));
     }
 
+    /** Short text for the tab of this project, which the page says in [cat_datos_detalle pestana="…"]; '' when it does not. */
+    public function tabText(): string
+    {
+        if ($this->url() === '' || preg_match('/' . get_shortcode_regex([DetailShortcode::TAG]) . '/', $this->content, $shortcode) !== 1) {
+            return '';
+        }
+        $attributes = shortcode_parse_atts($shortcode[3]);
+
+        return is_array($attributes) ? trim((string) ($attributes['pestana'] ?? '')) : '';
+    }
+
     private function lookup(string $path): string
     {
         $page = get_page_by_path($path, 'OBJECT', 'page');
@@ -44,7 +58,11 @@ final class DatosPage
             return '';
         }
         $link = get_permalink((int) $page->ID);
+        if (!is_string($link)) {
+            return '';
+        }
+        $this->content = (string) $page->post_content;
 
-        return is_string($link) ? $link : '';
+        return $link;
     }
 }

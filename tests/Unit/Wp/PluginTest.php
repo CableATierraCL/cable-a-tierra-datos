@@ -266,6 +266,34 @@ final class PluginTest extends TestCase
         $this->assertSame(['datos/nofires'], $this->lookups);
     }
 
+    public function test_boot_hooks_the_project_tabs_to_the_parts_of_the_theme(): void
+    {
+        Filters\expectAdded('render_block_core/template-part')->once()->with([Plugin::class, 'projectTabs'], 10, 2);
+
+        Plugin::boot();
+    }
+
+    /** The tabs and the band ask for the same page: one lookup. */
+    public function test_the_project_tabs_go_after_the_header_and_share_the_page_lookup(): void
+    {
+        $this->fakePages(child: true);
+        Functions\when('is_page')->justReturn(true);
+        Functions\when('get_queried_object_id')->justReturn(2000);
+        Functions\when('get_shortcode_regex')->justReturn('(a)(b)(c)');
+        Functions\when('shortcode_parse_atts')->justReturn('');
+        Functions\when('plugins_url')->returnArg();
+        Functions\when('wp_style_is')->justReturn(true);
+        Functions\expect('wp_enqueue_style')->once()->with('cat-datos-projects');
+        Filters\expectApplied('cat_datos_projects')->once()->with([])->andReturn([['name' => 'Ríos', 'url' => 'https://site.test/rios/']]);
+
+        $html = Plugin::projectTabs('<header></header>', ['attrs' => ['slug' => 'header']]);
+        Plugin::bandRenderer()->unavailable();
+
+        $this->assertStringStartsWith('<header></header><nav', $html);
+        $this->assertStringContainsString('href="' . self::CHILD_URL . '" aria-current="true"', $html);
+        $this->assertSame(['datos/nofires'], $this->lookups);
+    }
+
     public function test_lifecycle_hooks_use_the_given_plugin_file(): void
     {
         Functions\expect('register_activation_hook')->once()->with('/plugin/main.php', [Cron::class, 'activate']);

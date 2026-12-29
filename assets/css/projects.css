@@ -1,0 +1,14 @@
+/* Cable a Tierra Datos: row of tabs, one per data project, between the site header and the page. */
+.cat-projects{background:var(--wp--preset--color--sand,#E6E2D6);font-family:var(--wp--preset--font-family--ui,system-ui,sans-serif)}
+.cat-projects__list{display:flex;gap:.25rem;box-sizing:border-box;max-width:calc(var(--cat-max,1240px) + 2*var(--cat-gutter,1rem));margin:0 auto;padding:.75rem var(--cat-gutter,1rem) 0;overflow-x:auto;scroll-padding-inline:var(--cat-gutter,1rem);scrollbar-width:thin;list-style:none}
+.cat-projects__item{flex:none;margin:0}
+.cat-projects__tab{display:block;padding:.75rem 1.25rem .8125rem;border-top:3px solid transparent;font-size:.8125rem;line-height:1.35;white-space:nowrap;text-decoration:none;color:var(--wp--preset--color--muted,#55605B)}
+.cat-projects__tab[aria-current]{border-top-color:var(--wp--preset--color--ochre,#D9A441);background:var(--wp--preset--color--paper,#F3F1EB);scroll-initial-target:nearest}
+.cat-projects__tab:focus-visible{outline:2px solid var(--wp--preset--color--ink,#10261F);outline-offset:-4px}
+.cat-projects__name{font-size:1rem;font-weight:500;color:var(--wp--preset--color--ink,#10261F)}
+.cat-projects__tab[aria-current] .cat-projects__name{font-weight:700}
+.cat-projects__tab:hover .cat-projects__name{text-decoration:underline}
+.cat-projects__note{margin-left:.125rem;padding:.0625rem .375rem;border:1px solid;border-radius:2px;font-size:.75rem;font-weight:500}
+.cat-projects__topic{display:block;margin-top:.125rem}
+@media (max-width:599px){.cat-projects__tab{padding-inline:.875rem}}
+@media print{.cat-projects{display:none}}
