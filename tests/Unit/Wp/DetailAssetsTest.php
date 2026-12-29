@@ -120,6 +120,15 @@ final class DetailAssetsTest extends TestCase
         Assets::detail()->onEnqueueScripts();
     }
 
+    public function test_the_project_tabs_have_their_own_stylesheet(): void
+    {
+        $expected = (string) filemtime(CAT_DATOS_DIR . 'assets/css/projects.css');
+        Functions\expect('wp_register_style')->once()->with('cat-datos-projects', 'https://site.test/wp-content/plugins/cable-a-tierra-datos/assets/css/projects.css', [], $expected);
+        Functions\expect('wp_enqueue_style')->once()->with('cat-datos-projects');
+
+        Assets::projects()->enqueue();
+    }
+
     public function test_the_hook_never_throws_into_wordpress(): void
     {
         Functions\when('is_singular')->alias(static function (): bool {

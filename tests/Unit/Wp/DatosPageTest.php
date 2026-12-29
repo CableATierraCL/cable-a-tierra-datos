@@ -145,4 +145,54 @@ final class DatosPageTest extends TestCase
         $this->assertSame('', $page->childUrl());
         $this->assertSame('https://site.test/datos/', $page->url());
     }
+
+    private function stubShortcodeParsing(): void
+    {
+        Functions\when('get_shortcode_regex')->alias(static fn (array $tags): string => '\[()(' . implode('|', $tags) . ')([^\]]*)\]');
+        Functions\when('shortcode_parse_atts')->alias(static function (string $text): array|string {
+            preg_match_all('/(\w+)="([^"]*)"/', $text, $m);
+
+            // Core answers '' when there are none, up to WordPress 6.4.
+            return $m[1] === [] ? '' : array_combine($m[1], $m[2]);
+        });
+    }
+
+    /** @return array<string, array{string, string}> Content of the page => short text for its tab. */
+    public static function tabTexts(): array
+    {
+        return [
+            'written' => ['Intro [cat_datos_detalle pestana=" Incendios "]', 'Incendios'],
+            'not written' => ['[cat_datos_detalle]', ''],
+            'another attribute' => ['[cat_datos_detalle foo="1"]', ''],
+            'in another shortcode' => ['[cat_datos_guia pestana="No"] [cat_datos_detalle]', ''],
+        ];
+    }
+
+    #[DataProvider('tabTexts')]
+    public function test_the_page_says_the_short_text_of_its_tab(string $content, string $expected): void
+    {
+        $this->stubShortcodeParsing();
+        Functions\when('get_page_by_path')->justReturn($this->page('publish', $content));
+
+        $this->assertSame($expected, (new DatosPage())->tabText());
+    }
+
+    public function test_the_short_text_comes_from_the_page_that_qualifies(): void
+    {
+        $this->stubShortcodeParsing();
+        $draft = $this->page('draft', '[cat_datos_detalle pestana="Borrador"]');
+        $datos = $this->page('publish', '[cat_datos_detalle pestana="Datos"]');
+        Functions\expect('get_page_by_path')->twice()->andReturnUsing(static fn (string $path): object => $path === 'datos/nofires' ? $draft : $datos);
+        $page = new DatosPage();
+
+        $this->assertSame('Datos', $page->tabText());
+        $this->assertSame('https://site.test/datos/', $page->url(), 'with the same lookups');
+    }
+
+    public function test_without_a_page_there_is_no_short_text(): void
+    {
+        Functions\when('get_page_by_path')->justReturn(null);
+
+        $this->assertSame('', (new DatosPage())->tabText());
+    }
 }

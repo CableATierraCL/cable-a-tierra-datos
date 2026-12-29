@@ -2,7 +2,7 @@
 
 WordPress plugin that shows NoFires fire-risk data for Nuble, Biobio and La Araucania on the cableatierrachile.com home page. It fetches and caches the data, summarizes it per region, and renders the whole "El territorio, medido." band through one shortcode. It also exposes a small PHP API for the theme.
 
-**Status:** version 0.9.0. Version 0.7.0 runs in production with the comuna tables and the methodology. Today's sentence, the reading guide, the link to it and the redirect of `/datos/` are not verified there yet, so the plugin stays on 0.x.
+**Status:** version 0.10.0. Version 0.9.0 runs in production, with everything below except the project tabs. The plugin stays on 0.x until those are verified there too.
 
 ## Quick path
 
@@ -24,12 +24,13 @@ WordPress plugin that shows NoFires fire-risk data for Nuble, Biobio and La Arau
 | Piece | Details |
 |-------|---------|
 | Shortcode | `[cat_datos_home_band]` renders the full `<section id="datos">`. It takes no attributes (any given are ignored), never throws, and falls back to a "Datos no disponibles por el momento" band if anything fails. |
-| Shortcode | `[cat_datos_detalle]` renders the region detail tables (one panel per region: Ñuble, Biobío, La Araucanía), with tabs when JavaScript is available. When the page's content also has `[cat_datos_guia]`, each table is preceded by a "Cómo leer la tabla" link that jumps to the guide; a guide placed outside the page content (in a template) is not seen. Each table is dated by its oldest data, and says so when its rows come from more than one day. Same failure rules as the band. |
+| Shortcode | `[cat_datos_detalle]` renders the region detail tables (one panel per region: Ñuble, Biobío, La Araucanía), with tabs when JavaScript is available. When the page's content also has `[cat_datos_guia]`, each table is preceded by a "Cómo leer la tabla" link that jumps to the guide; a guide placed outside the page content (in a template) is not seen. Each table is dated by its oldest data, and says so when its rows come from more than one day. Same failure rules as the band. The tables have no options; the `pestana` attribute only sets the short text of the NoFires tab (see Project tabs). |
 | Shortcode | `[cat_datos_metodologia]` renders the static methodology text. It reads no data and enqueues only the stylesheet. |
 | Shortcode | `[cat_datos_hoy]` renders one sentence about today's fire risk in the three regions, with its date. It reads only the risk data and enqueues only the stylesheet. If there is no data it says "Datos no disponibles por el momento". |
 | Shortcode | `[cat_datos_guia]` renders a short guide to reading the comuna tables: what each word in them means. It reads no data and enqueues only the stylesheet. |
 | Redirect | While the NoFires page (path `datos/nofires`) passes the [explore gate](#filters), a GET or HEAD request for the published `/datos/` page answers a temporary 302 to it, which is never cached. The query string is kept, except the arguments WordPress uses to pick a page (`page_id`, `p`, `page`, `pagename`, `name`). Previews, feeds, embeds, searches and POST requests are left alone. Setting the NoFires page to draft brings `/datos/` back on the next request. |
-| Stylesheet | `assets/css/band.css`, versioned by file modification time. Enqueued only where the band shortcode renders. `assets/css/detail.css` serves the other four shortcodes. |
+| Project tabs | A row of tabs under the site header, one per data project; each tab is a link to that project's own page. It exists only while another plugin adds a project through [`cat_datos_projects`](#filters), and only on the pages of a project. NoFires goes first, while its page passes the [explore gate](#filters). Its short text is "Riesgo de incendios", unless the page says another one: `[cat_datos_detalle pestana="..."]`. It needs a block theme whose header is a template part with the slug `header`, and loads no script. |
+| Stylesheet | `assets/css/band.css`, versioned by file modification time. Enqueued only where the band shortcode renders. `assets/css/detail.css` serves the other four shortcodes, and `assets/css/projects.css` the project tabs. |
 | PHP API v1 | `cat_datos_api_version()`, `cat_datos_get_region_summary( $region )`, `cat_datos_get_comunas( $region )`. Region ids: `nuble`, `biobio`, `araucania`. |
 | Cron | `cat_datos_refresh`, every 15 minutes (custom schedule `cat_datos_15min`). |
 
@@ -43,8 +44,9 @@ Contract, return shapes and guarantees are documented next to the functions in [
 |--------|---------|--------|
 | `cat_datos_methodology_url` | `''` | URL of the methodology page. The "Como se calcula" link renders only when this is non-empty. |
 | `cat_datos_explore_url` | URL of the NoFires page (path `datos/nofires`) when it passes the gate, else URL of the `/datos/` page when it does, else `''` | Target of the "Explorar los datos" button and base of the region links on the band cards (`{url}#nuble`, `#biobio`, `#araucania`). Both render only when the final value is non-empty. |
+| `cat_datos_projects` | `[]` | The data projects, other than NoFires, that the person looking at the page may see. Each one is an array with `name` and `url`, both required, and optionally `topic` (short text under the name), `note` (small label next to the name, such as "Beta") and `current` (`true` when the page being viewed belongs to that project). Texts are escaped when printed, and an entry without a name or a usable URL is left out. If the answer depends on who is looking, the callback must also keep that response out of the page cache, for example by defining `DONOTCACHEPAGE`. After adding or removing a project for everyone, purge that cache. |
 
-Only `http(s)` and relative URLs are accepted; anything else is dropped.
+Only `http(s)` URLs and paths that start with `/` are accepted; anything else is dropped.
 
 **Explore gate.** A page passes the gate when it is published, has no password and its own content contains `[cat_datos_detalle]` (attributes allowed; `[cat_datos_metodologia]` alone does not count). The shortcode has to be written in the page itself: inside a synced pattern or a template it is not seen. By default the band links to the page with path `datos/nofires` when it passes; otherwise to the page with path `datos` when it passes; otherwise it shows no link. Each path is looked up at most once per request, and only when needed. The filter receives that detected URL and has the last word: a non-empty value wins even when the page fails the gate, and `''` hides the button and the card links. A URL that is not `http(s)` or site-relative also hides them.
 

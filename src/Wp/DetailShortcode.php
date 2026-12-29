@@ -13,8 +13,9 @@ use CableATierra\Datos\Port\Logger;
 use CableATierra\Datos\Render\DetailRenderer;
 
 /**
- * [cat_datos_detalle]: per-comuna tables for the three regions. Takes no attributes (anything
- * passed is ignored) and never throws: a failure renders the unavailable panels and is logged.
+ * [cat_datos_detalle]: per-comuna tables for the three regions. The tables have no options (the
+ * `pestana` attribute is for the project tabs, see DatosPage) and it never throws: a failure
+ * renders the unavailable panels and is logged.
  */
 final class DetailShortcode
 {
